@@ -212,6 +212,14 @@ async fn exercise_store(pool: PgPool) -> Result<(), db::Error> {
         mail: std::sync::Arc::new(crate::mail::Mail::Test(Default::default())),
     };
     let site = router(app.clone());
+    let home = text(&site, "/", "").await;
+    assert!(home.contains("AI账号、邮箱、数字资源，<br>一站式选购"));
+    for key in ["software", "design", "office"] {
+        assert!(!home.contains(&format!("href=\"/#{key}\"")));
+        assert!(!home.contains(&format!("href=\"/categories/{key}\"")));
+    }
+    assert!(home.contains("href=\"/categories/ai\""));
+    assert!(home.contains("href=\"#catalog\"") && home.contains("id=\"catalog\""));
     let disabled = router(App {
         demo: false,
         ..app.clone()
@@ -284,6 +292,7 @@ async fn exercise_store(pool: PgPool) -> Result<(), db::Error> {
     }
     check_cards(&site, &admin).await;
     check_files(&site, &admin).await;
+    check_shortcuts(&site, &admin).await;
     check_operations(&app, &site, &admin).await?;
     check_growth(&app, &site, &admin).await?;
     check_payments(&app, &admin).await?;
@@ -323,6 +332,56 @@ async fn exercise_store(pool: PgPool) -> Result<(), db::Error> {
         "/admin/login"
     );
     Ok(())
+}
+
+async fn check_shortcuts(site: &Router, admin: &str) {
+    let path = "/admin/design/shortcuts";
+    let editor = text(site, "/admin/design", admin).await;
+    assert!(editor.contains("enabled.fixtures") && editor.contains("enabled.ai"));
+    let mut fields = Vec::new();
+    for key in SHORTCUTS
+        .iter()
+        .map(|link| link.target)
+        .chain(["fixtures", "generated"])
+    {
+        fields.push(format!("title.{key}=&icon.{key}=apps&position.{key}=10"));
+    }
+    let form = fields.join("&").replace(
+        "title.fixtures=&icon.fixtures=apps&position.fixtures=10",
+        "title.fixtures=Email&icon.fixtures=mail&position.fixtures=1",
+    );
+    assert_eq!(location(&post(site, path, "", &form).await), "/admin/login");
+    let keys: Vec<_> = ["fixtures", "generated"]
+        .into_iter()
+        .chain(SHORTCUTS.iter().map(|link| link.target))
+        .collect();
+    for n in (0..=keys.len()).rev() {
+        let mut body = form.clone();
+        for key in &keys[..n] {
+            body.push_str(&format!("&enabled.{key}=on"));
+        }
+        assert_eq!(
+            location(&post(site, path, admin, &body).await),
+            "/admin/design#shortcuts"
+        );
+        for url in ["/", "/categories/fixtures"] {
+            let html = text(site, url, "").await;
+            assert_eq!(html.matches("class=\"shortcut\"").count(), n);
+            assert_eq!(html.contains("class=\"shortcuts\""), n != 0);
+            if n > 0 {
+                let first = html.split_once("class=\"shortcut\"").unwrap().1;
+                assert!(first.starts_with(" href=\"/categories/fixtures\" title=\"Email\""));
+                assert!(first.contains("icons.svg#mail"));
+            }
+        }
+    }
+    for bad in [
+        form.replace("=mail", "=unknown"),
+        format!("{form}&enabled.unknown=on"),
+    ] {
+        assert_eq!(post(site, path, admin, &bad).await.status(), 400);
+    }
+    assert!(!text(site, "/", "").await.contains("class=\"shortcuts\""));
 }
 
 async fn check_cards(site: &Router, admin: &str) {

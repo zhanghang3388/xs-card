@@ -1,8 +1,12 @@
-<nav class="shortcuts" aria-label="商品分类">
-  {% for link in shortcuts %}
-  <a href="/categories/{{ link.target }}">
-    <span><svg class="icon" aria-hidden="true"><use href="/static/images/icons.svg#{{ link.icon }}"/></svg></span>
-    {{ link.name }}
-  </a>
-  {% endfor %}
-</nav>
+{% if !shortcuts.is_empty() %}
+<div class="shortcut-area">
+  <nav class="shortcuts" aria-label="商品分类" style="--count:{{ shortcuts.len() }}">
+    {% for link in shortcuts %}
+    <a class="shortcut" href="/categories/{{ link.target }}" title="{{ link.name() }}" style="--index:{{loop.index}}">
+      <span><svg aria-hidden="true"><use href="/static/images/icons.svg#{{ link.icon }}"/></svg></span>
+      <b>{{ link.name() }}</b>
+    </a>
+    {% endfor %}
+  </nav>
+</div>
+{% endif %}

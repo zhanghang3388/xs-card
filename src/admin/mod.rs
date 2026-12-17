@@ -30,6 +30,7 @@ pub fn routes(app: App) -> Router<App> {
         .route("/admin/guides", get(guides::list))
         .route("/admin/guides/{slug}", get(guides::edit).post(guides::save))
         .route("/admin/design", get(design::list).post(design::save))
+        .route("/admin/design/shortcuts", post(design::save_shortcuts))
         .route("/admin/design/{id}", post(design::action))
         .route(
             "/admin/design/{id}/photo",

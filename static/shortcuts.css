@@ -1,0 +1,71 @@
+/* Share the layout between the storefront and the editor's width previews. */
+.shortcut-area {container-type: inline-size}
+.shortcuts {
+  --capacity: 10;
+  --columns: min(var(--capacity), var(--count));
+  --gap: 10px;
+  --inset: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  max-width: calc(2 * var(--inset) + 210px * var(--count));
+  margin-inline: auto;
+  padding: var(--inset);
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgb(16 28 44 / 9%);
+}
+.shortcut {
+  --slot: calc((100% + var(--gap)) / var(--columns));
+  flex: 0 0 calc(var(--slot) - var(--gap));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 85px;
+  padding: 11px 4px;
+  border: 1px solid #e9edf3;
+  border-radius: 9px;
+  background: #fafbfd;
+  color: #101b2f;
+  font-size: 13px;
+  transition: background .18s, border-color .18s;
+}
+/* Use the fewest rows that fit, then share the items as evenly as possible.
+   The shorter rows spread one spare slot evenly around their cards. */
+@supports (width: round(up, 1px, 1px)) {
+  .shortcuts {
+    --rows: round(up, var(--count) / var(--capacity), 1);
+    --columns: round(up, var(--count) / var(--rows), 1);
+    --full-items: calc((var(--count) - (var(--columns) - 1) * var(--rows)) * var(--columns));
+  }
+  .shortcut {
+    --short: clamp(0, var(--index) - var(--full-items), 1);
+    margin-inline: calc(var(--short) * var(--slot) / max(1, var(--columns) - 1) / 2);
+  }
+}
+.shortcut span {display: grid; place-items: center; width: 38px; height: 38px; background: #101b2f; color: white; border-radius: 10px}
+.shortcut svg {display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round}
+.shortcut b {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; line-height: 1.25; text-align: center; overflow-wrap: anywhere}
+a.shortcut:is(:hover, :focus-visible) {background: #fff9e8; border-color: #ffdb7d}
+a.shortcut:hover span {color: var(--gold)}
+@container (max-width: 1080px) {.shortcuts {--capacity: 9}}
+@container (max-width: 970px) {.shortcuts {--capacity: 8}}
+@container (max-width: 860px) {
+  .shortcuts {--capacity: 7; --gap: 7px; --inset: 12px}
+  .shortcut {min-height: 76px; gap: 4px; font-size: 12px; padding-block: 8px}
+}
+@container (max-width: 735px) {.shortcuts {--capacity: 6}}
+@container (max-width: 630px) {.shortcuts {--capacity: 5}}
+@container (max-width: 600px) {
+  .shortcuts {--gap: 6px; --inset: 9px}
+  .shortcut {min-height: 68px; padding: 6px 1px; background: transparent; border-color: transparent}
+  .shortcut span {width: 35px; height: 35px}
+  .shortcut svg {width: 20px; height: 20px}
+}
+@container (max-width: 470px) {.shortcuts {--capacity: 4}}
+@container (max-width: 375px) {.shortcut {font-size: 11px}}
+@container (max-width: 345px) {.shortcuts {--capacity: 3}}
+@container (max-width: 252px) {.shortcuts {--capacity: 2}}

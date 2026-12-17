@@ -1,0 +1,46 @@
+<link rel="stylesheet" href="/static/shortcuts.css">
+<section id="shortcuts">
+  <div class="bar"><h2>快捷分类</h2><a href="/admin/categories">管理商品分类 ↗</a></div>
+  <p>勾选要在首页和分类页显示的入口，顺序数字越小越靠前。名称留空时沿用分类名。全部取消后隐藏整栏。</p>
+  <form action="/admin/design/shortcuts" method="post" id="shortcut-form">
+    <div class="shortcut-preview" hidden>
+      <div class="bar">
+        <strong>预览</strong><output aria-live="polite"></output>
+        <button type="button" aria-pressed="true" data-view="wide">自适应</button>
+        <button type="button" aria-pressed="false" data-view="phone">手机</button>
+      </div>
+      <div class="shortcut-area"><div class="shortcuts"></div></div>
+      <p class="empty" hidden>未选择分类，前台将隐藏快捷分类栏。</p>
+    </div>
+    <div class="shortcut-controls" hidden>
+      <button type="button" data-select="all">全选</button>
+      <button type="button" data-select="none">全部取消</button>
+    </div>
+    <div class="shortcut-row shortcut-head" aria-hidden="true">
+      <span>显示 · 分类</span><span>入口名称</span><span>图标</span><span>顺序</span>
+    </div>
+    {% for link in shortcuts %}
+    <div class="shortcut-row" data-target="{{link.target}}">
+      <label class="shortcut-toggle">
+        <input type="checkbox" name="enabled.{{link.target}}" {% if link.enabled %}checked{% endif %}>
+        <span>{{link.category}}</span>
+      </label>
+      <input name="title.{{link.target}}" aria-label="{{link.category}}入口名称" maxlength="16" placeholder="{{link.category}}" value="{{link.title}}">
+      <label class="shortcut-icon">
+        <svg aria-hidden="true"><use href="/static/images/icons.svg#{{link.icon}}"/></svg>
+        <select name="icon.{{link.target}}" aria-label="{{link.category}}图标">
+          {% for (icon,label) in icons %}
+          <option value="{{icon}}" {% if link.icon==*icon %}selected{% endif %}>{{label}}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <input type="number" name="position.{{link.target}}" aria-label="{{link.category}}顺序" value="{{link.position}}" min="-2147483648" max="2147483647" required>
+    </div>
+    {% endfor %}
+    <div class="actions block-tools">
+      <button class="primary">保存快捷分类</button>
+      <button type="reset">撤销修改</button>
+    </div>
+  </form>
+</section>
+<script src="/static/shortcut-editor.js" defer></script>

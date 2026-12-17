@@ -23,7 +23,7 @@ use axum::{
     response::{Html, IntoResponse, Response},
     routing::get,
 };
-use catalog::{SHORTCUTS, Shortcut};
+use catalog::{CategoryShortcut, SHORTCUTS};
 use db::{App, Product};
 use tower_http::services::ServeDir;
 
@@ -162,13 +162,13 @@ struct Home {
     picks: Vec<Product>,
     shop: Shop,
     sections: Vec<Section>,
-    shortcuts: &'static [Shortcut],
+    shortcuts: Vec<CategoryShortcut>,
 }
 async fn home(State(app): State<App>) -> Web {
     let products = app.products(false).await?;
-    let sections = app
-        .groups()
-        .await?
+    let groups = app.groups().await?;
+    let shortcuts = app.shortcuts(&groups).await?;
+    let sections = groups
         .into_iter()
         .filter_map(|c| {
             let items: Vec<_> = products
@@ -199,7 +199,7 @@ async fn home(State(app): State<App>) -> Web {
         picks,
         shop: app.shop().await?,
         sections,
-        shortcuts: SHORTCUTS,
+        shortcuts: shortcuts.into_iter().filter(|link| link.enabled).collect(),
     }))
 }
 #[derive(Template)]
@@ -208,14 +208,14 @@ struct Category {
     shop: Shop,
     name: String,
     items: Vec<Product>,
-    shortcuts: &'static [Shortcut],
+    shortcuts: Vec<CategoryShortcut>,
 }
 async fn category(State(app): State<App>, Path(key): Path<String>) -> Web {
-    let shortcut = SHORTCUTS.iter().find(|c| c.target == key);
-    let group = app.groups().await?.into_iter().find(|c| c.slug == key);
-    let name = shortcut
-        .map(|c| c.name.to_owned())
-        .or_else(|| group.map(|c| c.name))
+    let shortcuts = app.shortcuts(&app.groups().await?).await?;
+    let name = shortcuts
+        .iter()
+        .find(|c| c.target == key)
+        .map(|c| c.category.clone())
         .ok_or(MISSING)?;
     let items = app
         .products(false)
@@ -230,7 +230,7 @@ async fn category(State(app): State<App>, Path(key): Path<String>) -> Web {
         shop: app.shop().await?,
         name,
         items,
-        shortcuts: SHORTCUTS,
+        shortcuts: shortcuts.into_iter().filter(|link| link.enabled).collect(),
     }))
 }
 #[derive(Template)]

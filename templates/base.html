@@ -19,11 +19,17 @@
       </a>
       <nav class="menu {% if !shop.navigation.is_empty() %}custom-nav{% endif %}" aria-label="主导航">
         <a {% block active %}{% endblock %} href="/">首页</a>
-{% if shop.navigation.is_empty() %}        <a href="/#software">软件授权</a><a href="/#design">数字素材</a>
-        <a href="/#office">办公模板</a>{% else %}{% for entry in shop.navigation %}<a href="{{entry.destination}}">{{entry.title}}</a>{% endfor %}{% endif %}<a {% block orders_active %}{% endblock %} href="/orders">订单查询</a><a href="/help">帮助中心</a>
+        {% for entry in shop.navigation %}<a href="{{entry.destination}}">{{entry.title}}</a>{% endfor %}
+        <a {% block orders_active %}{% endblock %} href="/orders">订单查询</a>
+        <a href="/help">帮助中心</a>
       </nav>
       <details class="mobile-nav"><summary aria-label="打开导航"><svg class="icon"><use href="/static/images/icons.svg#menu"/></svg></summary>
-        <nav aria-label="手机导航"><a href="/">首页</a>{% if shop.navigation.is_empty() %}<a href="/categories/software">软件授权</a><a href="/categories/design">数字素材</a><a href="/categories/office">办公模板</a>{% else %}{% for entry in shop.navigation %}<a href="{{entry.destination}}">{{entry.title}}</a>{% endfor %}{% endif %}<a href="/orders">订单查询</a><a href="/help">帮助中心</a></nav>
+        <nav aria-label="手机导航">
+          <a href="/">首页</a>
+          {% for entry in shop.navigation %}<a href="{{entry.destination}}">{{entry.title}}</a>{% endfor %}
+          <a href="/orders">订单查询</a>
+          <a href="/help">帮助中心</a>
+        </nav>
       </details>
     </div>
   </header>

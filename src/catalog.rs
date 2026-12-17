@@ -42,6 +42,99 @@ pub const SHORTCUTS: &[Shortcut] = &[
     shortcut("电子书籍", "book", "books"),
 ];
 
+pub const SHORTCUT_ICONS: &[(&str, &str)] = &[
+    ("apps", "应用"),
+    ("spark", "AI"),
+    ("account", "账号"),
+    ("mail", "邮箱"),
+    ("key", "密钥"),
+    ("cloud", "云端"),
+    ("file", "文件"),
+    ("video", "视频"),
+    ("briefcase", "办公"),
+    ("layers", "图层"),
+    ("slides", "演示"),
+    ("camera", "摄影"),
+    ("code", "开发"),
+    ("play", "播放"),
+    ("book", "书籍"),
+];
+
+#[derive(sqlx::FromRow)]
+pub struct CategoryShortcut {
+    pub target: String,
+    #[sqlx(skip)]
+    pub category: String,
+    pub title: String,
+    pub icon: String,
+    pub position: i32,
+    pub enabled: bool,
+}
+
+impl CategoryShortcut {
+    pub fn name(&self) -> &str {
+        if self.title.is_empty() {
+            &self.category
+        } else {
+            &self.title
+        }
+    }
+}
+
+impl crate::App {
+    pub async fn shortcuts(
+        &self,
+        groups: &[crate::db::Category],
+    ) -> sqlx::Result<Vec<CategoryShortcut>> {
+        let mut saved: std::collections::HashMap<_, _> = sqlx::query_as::<_, CategoryShortcut>(
+            "SELECT target, title, icon, position, enabled FROM category_shortcuts",
+        )
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(|row| (row.target.clone(), row))
+        .collect();
+        // An explicitly disabled preset must stay hidden, even if all are disabled.
+        let presets = SHORTCUTS.iter().enumerate().map(|(i, link)| {
+            let visible = !matches!(link.target, "software" | "design" | "office");
+            (
+                link.target,
+                link.name,
+                link.icon,
+                (i as i32 + 1) * 10,
+                visible,
+            )
+        });
+        let categories = groups
+            .iter()
+            .filter(|group| !SHORTCUTS.iter().any(|link| link.target == group.slug))
+            .map(|group| {
+                (
+                    group.slug.as_str(),
+                    group.name.as_str(),
+                    "apps",
+                    group.position,
+                    false,
+                )
+            });
+        let mut links = Vec::new();
+        for (target, name, icon, position, enabled) in presets.chain(categories) {
+            let mut link = saved.remove(target).unwrap_or_else(|| CategoryShortcut {
+                target: target.to_owned(),
+                category: String::new(),
+                title: String::new(),
+                icon: icon.to_owned(),
+                position,
+                enabled,
+            });
+            link.category = name.to_owned();
+            links.push(link);
+        }
+        links.sort_by(|a, b| (a.position, &a.target).cmp(&(b.position, &b.target)));
+        Ok(links)
+    }
+}
+
 pub fn collection(key: &str) -> Option<&'static [&'static str]> {
     Some(match key {
         "video" => &["cut-studio", "titles", "video-course"],

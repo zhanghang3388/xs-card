@@ -1,4 +1,6 @@
 use super::*;
+use crate::catalog::{CategoryShortcut, SHORTCUT_ICONS};
+use std::collections::HashMap;
 #[derive(sqlx::FromRow, Clone)]
 pub struct Block {
     pub id: i64,
@@ -36,6 +38,8 @@ struct Design {
     products: Vec<Product>,
     links: Vec<(String, String)>,
     notice: String,
+    shortcuts: Vec<CategoryShortcut>,
+    icons: &'static [(&'static str, &'static str)],
 }
 pub async fn list(State(app): State<App>) -> Web {
     let links=sqlx::query_as("SELECT '/categories/'||slug,name FROM categories UNION ALL SELECT '/guides/'||slug,title FROM guides WHERE published ORDER BY 1").fetch_all(&app.pool).await?;
@@ -46,7 +50,56 @@ pub async fn list(State(app): State<App>) -> Web {
         products: app.products(false).await?,
         links,
         notice: app.shop().await?.notice,
+        shortcuts: app.shortcuts(&app.groups().await?).await?,
+        icons: SHORTCUT_ICONS,
     }))
+}
+
+pub async fn save_shortcuts(
+    State(app): State<App>,
+    Form(mut fields): Form<HashMap<String, String>>,
+) -> Web {
+    let mut links = app.shortcuts(&app.groups().await?).await?;
+    for link in &mut links {
+        let target = &link.target;
+        let mut take = |field: &str| {
+            fields
+                .remove(&format!("{field}.{target}"))
+                .ok_or_else(|| invalid("分类列表已变化，请刷新页面后重试"))
+        };
+        link.title = take("title")?.trim().to_owned();
+        link.icon = take("icon")?;
+        link.position = take("position")?
+            .parse()
+            .map_err(|_| invalid("快捷分类顺序必须是整数"))?;
+        link.enabled = fields.remove(&format!("enabled.{target}")).is_some();
+        if link.title.chars().count() > 16
+            || link.title.chars().any(char::is_control)
+            || !SHORTCUT_ICONS.iter().any(|(id, _)| *id == link.icon)
+        {
+            return Err(invalid("请检查快捷分类名称和图标"));
+        }
+    }
+    if !fields.is_empty() {
+        return Err(invalid("存在未知分类，请刷新页面后重试"));
+    }
+    let mut tx = app.pool.begin().await?;
+    let mut query = sqlx::QueryBuilder::new(
+        "INSERT INTO category_shortcuts (target, title, icon, position, enabled) ",
+    );
+    query.push_values(&links, |mut row, link| {
+        row.push_bind(&link.target)
+            .push_bind(&link.title)
+            .push_bind(&link.icon)
+            .push_bind(link.position)
+            .push_bind(link.enabled);
+    });
+    query.push(" ON CONFLICT (target) DO UPDATE SET title=EXCLUDED.title, icon=EXCLUDED.icon, position=EXCLUDED.position, enabled=EXCLUDED.enabled")
+        .build().execute(&mut *tx).await?;
+    let count = links.iter().filter(|link| link.enabled).count();
+    audit(&mut tx, "更新快捷分类", &format!("显示 {count} 项")).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/admin/design#shortcuts").into_response())
 }
 #[derive(Deserialize, Default)]
 #[serde(default)]

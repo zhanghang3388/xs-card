@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block metadata %}<link rel="stylesheet" href="/static/shortcuts.css">{% endblock %}
 {% block active %}aria-current="page"{% endblock %}
 {% block main %}
 <section class="hero">
@@ -12,9 +13,9 @@
       {% if slides.len()>1 %}<div class="slide-controls" hidden>{% for slide in slides %}<button type="button" aria-label="第 {{loop.index}} 张" aria-pressed="{{loop.first}}"></button>{% endfor %}<button class="pause" aria-label="暂停轮播">Ⅱ</button></div><script src="/static/slides.js" defer></script>{% endif %}
     </div>{% else %}<div class="intro">
       <p class="kicker">数字商品自助商城</p>
-      <h1>软件卡密、数字资源，<br>一站式选购</h1>
-      <p class="intro-copy">精选软件授权、设计素材、办公模板与学习资源。<br>免注册购买，支付后自动发货。</p>
-      <div class="buttons"><a class="btn primary" href="#software">查看热门商品</a><a class="btn muted" href="/help#guide">购买指南</a></div>
+      <h1>AI账号、邮箱、数字资源，<br>一站式选购</h1>
+      <p class="intro-copy">claude、chatgpt账号，各种邮箱。<br>免注册购买，支付后自动发货。</p>
+      <div class="buttons"><a class="btn primary" href="#catalog">查看热门商品</a><a class="btn muted" href="/help#guide">购买指南</a></div>
     </div>
     {% endif %}<aside id="lookup" class="lookup" hx-history="false" aria-label="订单查询">
       <div class="lookup-head"><h2>查询订单</h2><a href="/orders">我的订单</a></div>
@@ -26,7 +27,7 @@
     </aside>
   </div>
 </section>
-<div class="wrap catalog">
+<div class="wrap catalog{% if !shortcuts.is_empty() || !shop.notice.is_empty() %} overlap{% endif %}" id="catalog">
   {% if !shop.notice.is_empty() %}<p class="shop-notice">{{shop.notice}}</p>{% endif %}
   {% include "shortcuts.html" %}
   {% if !picks.is_empty() %}<section class="group"><div class="group-title"><h2>店主推荐</h2></div><div class="grid">{% for item in picks %}{% include "card.html" %}{% endfor %}</div></section>{% endif %}

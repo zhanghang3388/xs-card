@@ -120,3 +120,27 @@ body.reports nav .reports,body.guides nav .guides,body.design nav .design{backgr
 .block-row{border-top:1px solid var(--line);margin-top:16px;padding-top:16px;overflow-wrap:anywhere}.block-row>summary{font-weight:600}.block-tools,.notice-edit{margin-top:16px}.notice-edit input{flex:1;min-width:120px}.block-row .fields{margin-block:18px}.block-tools details{color:#9c3c28}.block-row .fields input{min-width:0}
 
 .account code{font:600 16px/1.6 Consolas,monospace;overflow-wrap:anywhere;user-select:all;color:var(--ink)}.account p+h2{margin-top:24px}
+
+#shortcuts {scroll-margin-top: 16px}
+.shortcut-preview {background: var(--bg); margin-top: 16px; padding: 14px; border-radius: 10px}
+.shortcut-preview .bar {gap: 6px; margin-bottom: 12px}
+.shortcut-preview output {flex: 1; font-size: 13px; color: var(--muted)}
+.shortcut-preview.phone .shortcut-area {max-width: 358px; margin: auto}
+.shortcut-preview .shortcuts {box-shadow: 0 3px 12px #253c6508}
+.shortcut-preview button, .shortcut-controls button {font-size: 13px; padding: 5px 10px; min-height: 32px}
+.shortcut-preview button[aria-pressed=true] {background: var(--ink); color: white; border-color: var(--ink)}
+.shortcut-controls {margin-block: 16px 8px}
+.shortcut-row {display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(130px,.7fr) 108px; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 9px 0}
+.shortcut-head {color: var(--muted); font-size: 13px; margin-top: 10px}
+.shortcut-row input, .shortcut-row select {padding: 7px 10px}
+.shortcut-icon, .shortcut-toggle {display: flex; align-items: center; gap: 10px}
+.shortcut-toggle {cursor: pointer; overflow-wrap: anywhere}
+.shortcut-toggle input {width: 17px; height: 17px; flex: none; accent-color: var(--blue); cursor: pointer}
+.shortcut-toggle input:not(:checked) + span {color: var(--muted); font-weight: 400}
+@media (max-width: 650px) {
+  .shortcut-head {display: none}
+  .shortcut-row[data-target] {grid-template-columns: minmax(0,1fr) 90px; gap: 8px; padding-block: 14px}
+  .shortcut-toggle, .shortcut-row input[maxlength] {grid-column: 1/-1}
+  .shortcut-preview {padding: 9px}
+  .shortcut-preview button {padding-inline: 7px}
+}
