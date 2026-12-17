@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+{% block active %}stock{% endblock %}{% block title %}配置交付{% endblock %}{% block heading %}{{item.name}}{% endblock %}
+{% block action %}<a href="/admin/stock">返回库存列表</a>{% endblock %}
+{% block content %}
+<section><div class="bar"><h2>{% if item.published %}已上架{% else %}已下架{% endif %}</h2><a href="/admin/products/{{item.slug}}">编辑商品</a>{% include "toggle.html" %}</div>
+<p class="warning">模拟模式下可免费领取。上传真实商品前，请先确认收款配置。</p>
+{% if let Some(n)=item.stock %}
+<h2>可用 {{n}} 张 · 已交付 {{sold}} 张</h2><p><a href="/admin/stock/{{item.slug}}/cards">查看卡密明细与批次 →</a></p>
+{% if let Some(count)=notice.added %}<p role="status" class="success">成功导入 {{count}} 张，跳过 {{notice.skipped}} 张重复卡密。</p>{% endif %}
+<form method="post" class="fields" autocomplete="off"><label>批次名称<input name="batch" maxlength="40" placeholder="留空自动生成，同名归入同一批次"></label><label>批量导入卡密<textarea required name="codes" rows="9" spellcheck="false" placeholder="每行一张，最多 1000 张。将自动去重并加密保存。"></textarea></label><div><button class="primary">导入卡密</button></div></form>
+{% else %}
+<h2>上传 ZIP 文件</h2><p>单个压缩包不超过 4 GiB。上传后新订单使用新版本，历史订单保留原文件。</p>
+{% if notice.uploaded %}<p class="success" role="status">文件版本已更新。</p>{% endif %}
+<form action="/admin/stock/{{item.slug}}/file" method="post" enctype="multipart/form-data" class="fields"><input name="file" type="file" aria-label="ZIP 文件" accept=".zip" required><div><button class="primary">上传新版本</button></div></form>
+{% endif %}</section>
+{% if item.stock.is_none() %}<section class="pane"><div class="bar"><h2>版本记录</h2></div><div class="table"><table><thead><tr><th>版本</th><th>文件名</th><th>大小</th><th>上传时间</th></tr></thead><tbody>{% for v in versions %}<tr><td>#{{v.id}}</td><td>{{v.filename}}</td><td>{{v.bytes}} B</td><td>{{v.created}}</td></tr>{% else %}<tr><td class="empty" colspan="4">尚未上传文件</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}

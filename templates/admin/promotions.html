@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% block active %}promotions{% endblock %}{% block title %}优惠与促销{% endblock %}{% block heading %}优惠与促销{% endblock %}
+{% block content %}
+<section><h2>新建活动</h2><form class="fields edit" method="post">
+<label>适用商品<select name="slug"><option value="">全部商品（仅优惠码）</option>{% for item in items %}<option value="{{item.slug}}">{{item.name}} · ¥{{item.original()}}</option>{% endfor %}</select></label>
+<label>优惠码<input name="code" placeholder="留空为限时直减，指定商品后有效" maxlength="32" pattern="[A-Za-z0-9\-]{3,32}"></label>
+<label>开始时间（北京时间）<input type="datetime-local" name="starts" required value="{{start}}"></label>
+<label>结束时间（北京时间）<input type="datetime-local" name="ends" required value="{{end}}"></label>
+<label>每单减免（元）<input name="amount" type="number" min="0.01" step="0.01" required placeholder="如 5.00"></label>
+<div class="wide"><p>限时活动重叠时取最高减免，可再使用一个优惠码。优惠码在有效期内可重复使用，每笔订单至少支付 0.01 元。已下单的价格不受后续调整影响。</p></div>
+<div><button class="primary">创建活动</button></div></form></section>
+<section class="pane"><div class="bar"><h2>活动记录</h2></div><div class="table"><table><thead><tr><th>活动</th><th>适用商品</th><th>减免</th><th>有效期</th><th>状态</th><th>操作</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{% if let Some(code)=row.code %}<code>{{code}}</code><small>已付款 {{row.uses}} 单</small>{% else %}限时直减{% endif %}</td><td>{{row.name}}</td><td>¥{{row.amount()}}</td><td>{{row.starts}}<small>至 {{row.ends}}</small></td><td><span class="badge {% if row.state!="进行中" %}off{% endif %}">{{row.state}}</span></td><td><form method="post" action="/admin/promotions/{{row.id}}"><button name="enabled" value="{% if row.enabled %}false{% else %}true{% endif %}">{% if row.enabled %}停用{% else %}启用{% endif %}</button></form></td></tr>
+{% else %}<tr><td class="empty" colspan="6">尚未创建活动</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

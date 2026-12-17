@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}订单详情 · {{shop.shop_name}}{% endblock %}
+{% block orders_active %}aria-current="page"{% endblock %}
+{% block main %}
+<div class="wrap inner orders" hx-history="false">
+  <nav class="trail" aria-label="当前位置"><a href="/">首页</a> / <a href="/orders">我的订单</a> / 订单详情</nav>
+  <article class="panel fulfillment">
+    <header class="fulfillment-head">
+      <h1>订单详情</h1>
+      <span class="delivered"><svg class="icon" aria-hidden="true"><use href="/static/images/icons.svg#check"/></svg>已交付</span>
+    </header>
+    <div class="order-number">订单号 <span id="number">{{ number }}</span><button hidden class="copy-link" type="button" data-copy="number">复制订单号</button></div>
+    <div class="purchased-item">
+      <span class="delivery-icon"><svg class="icon" aria-hidden="true"><use href="/static/images/icons.svg#{% if card.is_some() %}key{% else %}file{% endif %}"/></svg></span>
+      <div><h2><a href="/products/{{ slug }}">{{ name }}</a></h2><span>{% if card.is_some() %}卡密发货{% else %}数字文件{% endif %} · 数量 1</span></div>
+      <strong>¥{{ price }}</strong>
+    </div>
+    <section class="delivery">
+      {% if let Some(key) = card %}
+        <h2>我的卡密</h2>
+        <div class="delivery-row"><code id="key">{{ key }}</code><button hidden type="button" data-copy="key" class="primary btn">复制卡密</button></div>
+        <p>可随时回到此订单查看同一张卡密。{% if simulated %}演示卡密仅供体验，无法用于实际激活。{% endif %}</p>
+      {% else %}
+        <h2>已购文件</h2>
+        <div class="delivery-row"><code>{{ filename }}</code><a class="primary btn" href="/orders/{{ number }}/download" download><svg class="icon" aria-hidden="true"><use href="/static/images/icons.svg#download"/></svg>下载文件</a></div>
+        <p>下载后请解压 ZIP 文件。可在这里重复下载购买时的版本。</p>
+      {% endif %}
+      <span class="copy-feedback" role="status"></span>
+    </section>
+    {% if bind_email %}<div class="email-invite"><a href="/orders/email?number={{number}}">绑定邮箱</a>，接收发货通知并在其他设备找回此订单。</div>{% else if email_bound %}<div class="email-bound" role="status">邮箱已验证，可在其他设备找回此订单。</div>{% endif %}
+    <div class="receipt-links"><a href="/orders">查看我的订单</a><a href="/">继续购物</a></div>
+  </article>
+</div>
+<script defer src="/static/copy.js"></script>
+{% endblock %}

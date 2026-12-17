@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>{% block title %}管理后台{% endblock %} · XS 数字商城</title><link rel="icon" href="/static/images/logo.svg"><link rel="stylesheet" href="/static/admin.css"></head>
+<body hx-history="false" class="{% block active %}{% endblock %}">
+<aside><a class="brand" href="/admin"><img src="/static/images/logo.svg" alt=""><span>XS CARD<small>商城管理后台</small></span></a>
+<nav><small>店铺运营</small>
+<a class="dash" href="/admin"><svg><use href="/static/images/icons.svg#apps"/></svg>经营概览</a>
+<a class="reports" href="/admin/reports"><svg><use href="/static/images/icons.svg#slides"/></svg>经营分析</a>
+<a class="products" href="/admin/products"><svg><use href="/static/images/icons.svg#briefcase"/></svg>商品管理</a>
+<a class="categories" href="/admin/categories"><svg><use href="/static/images/icons.svg#layers"/></svg>商品分类</a>
+<a class="stock" href="/admin/stock"><svg><use href="/static/images/icons.svg#key"/></svg>库存与文件</a>
+<a class="orders" href="/admin/orders"><svg><use href="/static/images/icons.svg#sheet"/></svg>订单管理</a>
+<a class="promotions" href="/admin/promotions"><svg><use href="/static/images/icons.svg#spark"/></svg>优惠与促销</a>
+<small>商城内容</small>
+<a class="design" href="/admin/design"><svg><use href="/static/images/icons.svg#image"/></svg>商城装修</a>
+<a class="guides" href="/admin/guides"><svg><use href="/static/images/icons.svg#note"/></svg>内容中心</a>
+<small>系统管理</small>
+<a class="settings" href="/admin/settings"><svg><use href="/static/images/icons.svg#apps"/></svg>系统设置</a>
+<a class="log" href="/admin/log"><svg><use href="/static/images/icons.svg#book"/></svg>操作日志</a>
+<a class="account" href="/admin/account"><svg><use href="/static/images/icons.svg#note"/></svg>账户安全</a></nav>
+<div class="side-note"><i></i>单店管理</div></aside>
+<div class="shell"><header><span>XS 数字商城</span><a href="/" target="_blank" rel="noopener">访问商城 ↗</a><b>管理员</b><form action="/admin/logout" method="post"><button class="text">退出</button></form></header>
+<main><div class="heading"><h1>{% block heading %}{% endblock %}</h1>{% block action %}{% endblock %}</div>
+{% block content %}{% endblock %}</main></div></body></html>

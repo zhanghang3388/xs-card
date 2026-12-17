@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}
+{% block active %}categories{% endblock %}{% block title %}商品分类{% endblock %}{% block heading %}商品分类{% endblock %}
+{% block content %}<section><h2>新增分类</h2><form method="post" class="group-form"><input type="hidden" name="create" value="true"><label>分类名称<input name="name" required maxlength="50"></label><label>分类标识<input name="slug" placeholder="如 templates" required maxlength="64"></label><label>首页简介<input name="summary" maxlength="150"></label><label>顺序<input type="number" name="position" value="50" required></label><button class="primary">新增分类</button></form></section>
+<section><h2>已有分类</h2><p>顺序数值越小，首页位置越靠前。没有在售商品的分类自动隐藏。</p>
+{% for group in groups %}<form method="post" class="group-form"><input type="hidden" name="create" value="false"><label>分类名称<input name="name" value="{{group.name}}" maxlength="50" required></label><label>分类标识<input readonly name="slug" value="{{group.slug}}"></label><label>首页简介<input name="summary" value="{{group.summary}}" maxlength="150"></label><label>顺序<input type="number" name="position" value="{{group.position}}" required></label><button>保存修改</button></form>{% endfor %}</section>{% endblock %}

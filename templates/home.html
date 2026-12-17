@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block active %}aria-current="page"{% endblock %}
+{% block main %}
+<section class="hero">
+  <div class="wrap hero-body">
+    {% if !slides.is_empty() %}<div class="intro carousel" aria-label="首页推荐">
+      {% for slide in slides %}<div class="banner" {% if !loop.first %}hidden{% endif %}>
+        {% if !slide.revision.is_empty() %}<img class="banner-art" alt="" src="/banners/{{slide.id}}/{{slide.revision}}">{% endif %}
+        <p class="kicker">{{shop.shop_name}}</p><h1>{{slide.title}}</h1><p class="intro-copy">{{slide.caption}}</p>
+        <div class="buttons"><a class="btn primary" href="{{slide.destination}}">{{slide.button}}</a><a class="btn muted" href="/help#guide">购买指南</a></div>
+      </div>{% endfor %}
+      {% if slides.len()>1 %}<div class="slide-controls" hidden>{% for slide in slides %}<button type="button" aria-label="第 {{loop.index}} 张" aria-pressed="{{loop.first}}"></button>{% endfor %}<button class="pause" aria-label="暂停轮播">Ⅱ</button></div><script src="/static/slides.js" defer></script>{% endif %}
+    </div>{% else %}<div class="intro">
+      <p class="kicker">数字商品自助商城</p>
+      <h1>软件卡密、数字资源，<br>一站式选购</h1>
+      <p class="intro-copy">精选软件授权、设计素材、办公模板与学习资源。<br>免注册购买，支付后自动发货。</p>
+      <div class="buttons"><a class="btn primary" href="#software">查看热门商品</a><a class="btn muted" href="/help#guide">购买指南</a></div>
+    </div>
+    {% endif %}<aside id="lookup" class="lookup" hx-history="false" aria-label="订单查询">
+      <div class="lookup-head"><h2>查询订单</h2><a href="/orders">我的订单</a></div>
+      <form class="lookup-form" action="/orders" method="post">
+        <input type="text" name="number" placeholder="请输入你的订单号" maxlength="48" aria-label="订单号" autocomplete="off" required>
+        <button type="submit" class="primary">立即查询</button>
+      </form>
+      {% if let Some(number)=shop.sample_card %}<a class="notice" href="/orders/{{number}}"><svg class="icon"><use href="/static/images/icons.svg#notice"/></svg>体验订单查询 · {{number}}<svg class="icon arrow"><use href="/static/images/icons.svg#next"/></svg></a>{% else %}<a class="notice" href="/help#order">查询购买记录与领取帮助</a>{% endif %}
+    </aside>
+  </div>
+</section>
+<div class="wrap catalog">
+  {% if !shop.notice.is_empty() %}<p class="shop-notice">{{shop.notice}}</p>{% endif %}
+  {% include "shortcuts.html" %}
+  {% if !picks.is_empty() %}<section class="group"><div class="group-title"><h2>店主推荐</h2></div><div class="grid">{% for item in picks %}{% include "card.html" %}{% endfor %}</div></section>{% endif %}
+  {% for section in sections %}
+  <section class="group" id="{{ section.slug }}">
+    <div class="group-title"><h2>{{ section.name }}</h2><p>{{ section.summary }}</p></div>
+    <div class="grid">
+      {% for item in section.items %}{% include "card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

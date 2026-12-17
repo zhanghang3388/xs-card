@@ -1,0 +1,6 @@
+{% extends "admin/base.html" %}
+{% block active %}guides{% endblock %}{% block title %}内容中心{% endblock %}{% block heading %}内容中心{% endblock %}{% block action %}<a class="button primary" href="/admin/guides/new">＋ 写文章</a>{% endblock %}
+{% block content %}<section class="pane"><div class="bar"><h2>购买指南与使用教程</h2><a href="/guides" target="_blank" rel="noopener">查看前台 ↗</a></div>
+<div class="table"><table><thead><tr><th>文章标题</th><th>关联商品</th><th>更新时间</th><th>状态</th><th>操作</th></tr></thead><tbody>
+{% for item in items %}<tr><td><a href="/admin/guides/{{item.slug}}">{{item.title}}</a><small>/guides/{{item.slug}}</small></td><td>{{item.product}}</td><td>{{item.updated}}</td><td>{% if item.published %}<span class="badge">已发布</span>{% else %}<span class="badge off">草稿</span>{% endif %}</td><td><div class="actions"><a href="/admin/guides/{{item.slug}}">编辑</a>{% if item.published %}<a href="/guides/{{item.slug}}" target="_blank" rel="noopener">查看</a>{% endif %}</div></td></tr>
+{% else %}<tr><td class="empty" colspan="5">还没有文章。<a href="/admin/guides/new">写一篇使用教程</a></td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}

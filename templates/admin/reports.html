@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% block active %}reports{% endblock %}{% block title %}经营分析{% endblock %}{% block heading %}经营分析{% endblock %}
+{% block action %}<a href="/admin/orders">查看订单 →</a>{% endblock %}
+{% block content %}
+<form class="bar reports-filter"><select name="channel" aria-label="支付渠道"><option value="epay">易支付实收</option><option value="demo" {% if channel=="demo" %}selected{% endif %}>模拟付款</option></select>
+<select name="days" aria-label="统计周期">{% for n in [7,30,90] %}<option value="{{n}}" {% if days==*n %}selected{% endif %}>近 {{n}} 天</option>{% endfor %}</select><button class="primary">查看</button></form>
+<div class="figures"><div>{% if channel=="demo" %}模拟付款金额{% else %}实收金额{% endif %}<strong>¥{{self::yuan(total)}}</strong></div><div>付款订单<strong>{{orders}} 笔</strong></div><div>平均每单<strong>¥{{self::yuan(average)}}</strong></div><div>单日最高<strong>¥{{self::yuan(peak)}}</strong></div></div>
+<section><h2>每日付款趋势</h2><p>按北京时间的付款日期统计，含今天。仅统计所选支付渠道的已付款订单，按优惠后金额计算。</p>
+{% if orders==0 %}<div class="empty">此期间没有付款记录{% if channel=="epay" %}，<a href="?channel=demo&amp;days={{days}}">查看模拟付款</a>{% endif %}</div>{% else %}
+<div class="spark-chart" role="img" aria-label="每日付款金额，按日期从左到右排列，详见下方每日明细">{% for d in trend %}<div title="{{d.date}} · ¥{{self::yuan(d.amount)}} · {{d.orders}} 笔"><i style="height:{{self.bar(d.amount)}}%"></i></div>{% endfor %}</div><div class="chart-dates"><span>{{trend[0].date}}</span><span>{{trend[trend.len()-1].date}}</span></div>{% endif %}</section>
+<section class="pane"><div class="bar"><h2>商品销量排行</h2><small>前 10 名</small></div><div class="table"><table><thead><tr><th>排名</th><th>商品</th><th>销量</th><th>付款金额</th></tr></thead><tbody>
+{% for row in rank %}<tr><td>{{loop.index}}</td><td><a href="/admin/products/{{row.slug}}">{{row.name}}</a></td><td>{{row.orders}} 笔</td><td>¥{{self::yuan(row.amount)}}</td></tr>{% else %}<tr><td colspan="4" class="empty">暂无销量</td></tr>{% endfor %}</tbody></table></div></section>
+<section><details><summary>每日明细</summary><div class="table"><table><thead><tr><th>日期</th><th>订单</th><th>金额</th></tr></thead><tbody>{% for d in trend.iter().rev() %}<tr><td>{{d.date}}</td><td>{{d.orders}}</td><td>¥{{self::yuan(d.amount)}}</td></tr>{% endfor %}</tbody></table></div></details></section>
+{% endblock %}

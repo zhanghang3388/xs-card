@@ -1,0 +1,9 @@
+<article class="card">
+  <a href="/products/{{ item.slug }}">
+    {% include "cover.html" %}
+    <div class="card-body">
+      <h3>{{ item.name }}</h3>
+      <div class="price-row"><strong>¥{{ item.price() }}{% if item.sale_cents>0 %} <del>¥{{item.original()}}</del>{% endif %}</strong><span>{% if let Some(n) = item.stock %}库存 {{ n }}{% else %}数字下载{% endif %}</span></div>
+    </div>
+  </a>
+</article>

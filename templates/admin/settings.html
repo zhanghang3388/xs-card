@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block active %}settings{% endblock %}{% block title %}系统设置{% endblock %}{% block heading %}系统设置{% endblock %}
+{% block action %}<button class="primary" form="shop-settings">保存设置</button>{% endblock %}
+{% block content %}
+{% if saved %}<p role="status" class="success">设置已保存，商城已更新。</p>{% endif %}
+{% if !error.is_empty() %}<p role="alert" class="error">{{error}}</p>{% endif %}
+<form id="shop-settings" method="post">
+<section><h2>商城信息</h2><div class="fields edit">
+<label>商城名称<input name="shop_name" value="{{shop.shop_name}}" required maxlength="30"></label>
+<label>客服联系方式<input name="support" placeholder="微信号或客服邮箱" value="{{shop.support}}" maxlength="120"></label>
+<label class="wide">首页公告<input name="notice" placeholder="留空时不显示公告" value="{{shop.notice}}" maxlength="200"></label>
+<label class="wide">首页 SEO 标题<input name="seo_title" value="{{shop.seo_title}}" required maxlength="90"></label>
+<label class="wide">站点描述<textarea rows="2" name="description" maxlength="250" required>{{shop.description}}</textarea></label>
+</div></section>
+<section><h2>收款与订单</h2>
+<div class="fields edit">
+<label>收款模式<select name="mode"><option value="off" {% if shop.mode=="off" %}selected{% endif %}>暂停下单</option>{% if demo %}<option value="demo" {% if shop.mode=="demo" %}selected{% endif %}>本地模拟支付</option>{% endif %}<option value="epay" {% if shop.mode=="epay" %}selected{% endif %}>易支付 V2 · RSA</option></select></label>
+<label>付款有效期（分钟）<input type="number" name="ttl" min="5" max="60" required value="{{shop.ttl}}"></label>
+<label>易支付网关域名<input name="gateway" type="url" placeholder="https://pay.example.com" value="{{shop.gateway}}"></label>
+<label>商户号 PID<input name="pid" inputmode="numeric" maxlength="20" value="{{shop.pid}}"></label>
+<label>支付方式<select name="pay_type"><option value="">由收银台选择</option><option value="alipay" {% if shop.pay_type=="alipay" %}selected{% endif %}>支付宝</option><option value="wxpay" {% if shop.pay_type=="wxpay" %}selected{% endif %}>微信支付</option><option value="qqpay" {% if shop.pay_type=="qqpay" %}selected{% endif %}>QQ 钱包</option></select></label>
+</div>
+{% if demo %}<p class="warning">当前为本地演示环境，模拟付款不会扣款。请仅使用测试商品。</p>{% endif %}
+<p>商户私钥与平台公钥　{% if keys %}<span class="badge">已加载</span>{% else %}<span class="badge off">未配置</span>{% endif %}</p>
+<p>异步通知地址　<code>{{origin}}/payments/epay/notify</code></p>
+<p>密钥从服务器读取。正式收款需关闭模拟模式并配置公开 HTTPS 域名。</p>
+</section>
+<section><h2>订单邮件</h2><p>{{mail}}</p>
+{% if demo %}<p>验证码和发货通知仅保存在本机 <code>.local/mail-preview/</code>，不会发送到邮箱。</p>{% else %}<p>在服务器配置 SMTP 后，买家可验证邮箱，接收发货通知并在其他设备找回已交付的订单。邮件中不包含卡密或附件。</p>{% endif %}</section>
+<section><h2>文件存储</h2><p>{{storage}}　·　单个 ZIP 最大 4 GiB</p><p>新上传的文件使用独立版本。下载前始终验证订单归属，历史订单仍可领取原版。</p></section>
+<div class="actions settings-actions"><button class="primary">保存设置</button><a href="/" target="_blank" rel="noopener">查看商城 ↗</a></div>
+</form>
+{% endblock %}

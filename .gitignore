@@ -1,0 +1,16 @@
+/target/
+/.local/
+/backups/
+/samples/
+/docs/*.png
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.sqlite*
+*.db
+*.zip
+*.log

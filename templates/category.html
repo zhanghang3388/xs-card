@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} · {{shop.shop_name}}{% endblock %}
+{% block main %}
+<div class="wrap inner">
+ <p class="trail"><a href="/">首页</a> / {{ name }}</p>
+ {% include "shortcuts.html" %}
+ <section class="group"><div class="group-title"><h1>{{ name }}</h1><p>共 {{ items.len() }} 件商品</p></div>
+ <div class="grid">{% for item in items %}{% include "card.html" %}{% endfor %}</div></section>
+</div>
+{% endblock %}

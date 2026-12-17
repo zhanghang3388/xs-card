@@ -1,0 +1,1 @@
+<form method="post" action="/admin/products/{{item.slug}}/publish"><input type="hidden" name="published" value="{% if item.published %}false{% else %}true{% endif %}"><button {% if !item.published && !item.ready() %}disabled title="请先补齐库存或文件"{% endif %}>{% if item.published %}下架{% else %}上架{% endif %}</button></form>

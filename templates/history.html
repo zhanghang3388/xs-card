@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}我的订单 · {{shop.shop_name}}{% endblock %}
+{% block orders_active %}aria-current="page"{% endblock %}
+{% block main %}
+<div class="wrap inner orders" hx-history="false">
+  <nav class="trail" aria-label="当前位置"><a href="/">首页</a> / 我的订单</nav>
+  <section class="panel history">
+    <h1>{% if missing %}未找到订单{% else %}我的订单{% endif %}</h1>
+    {% if missing %}<p>请核对订单号，并使用购买时的浏览器查询。</p>{% endif %}
+    <form class="lookup-form" action="/orders" method="post">
+      <input type="text" name="number" placeholder="请输入你的订单号" maxlength="48" aria-label="订单号" autocomplete="off" required>
+      <button type="submit" class="primary">立即查询</button>
+    </form>
+    {% if email_enabled %}<div class="email-invite">换了设备？<a href="/orders/email">通过已验证邮箱找回订单</a></div>{% endif %}
+    {% if missing %}
+      <a class="back-link" href="/orders">查看本机购买记录</a>
+    {% else %}
+      <h2>本机购买记录</h2>
+      {% for order in items %}
+        <a class="history-item" href="/orders/{{ order.number }}">
+          <span><b>{{ order.name }}</b><small>{{ order.number }}</small></span>
+          <span>{% if order.state!="delivered" %}{{order.label()}}{% else if order.is_card %}查看卡密{% else %}下载文件{% endif %}<svg class="icon" aria-hidden="true"><use href="/static/images/icons.svg#next"/></svg></span>
+        </a>
+      {% else %}
+        <div class="history-empty">此浏览器还没有购买记录。<a href="/">去选购商品</a></div>
+      {% endfor %}
+      <small>购买记录保存在当前浏览器的 Cookie 有效期内。<a href="/help#order">查询帮助</a></small>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

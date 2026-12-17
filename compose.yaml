@@ -1,0 +1,88 @@
+name: xs-card
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: xs
+      POSTGRES_PASSWORD: ${XS_PG_ADMIN_PASSWORD:?Set a separate postgres password}
+      XS_DB_PASSWORD: ${XS_DB_PASSWORD:?Generate a hex password first}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/10-store.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d xs"]
+      interval: 5s
+      retries: 20
+      timeout: 4s
+  store:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgres://xs_store:${XS_DB_PASSWORD}@db:5432/xs
+      XS_CONTAINER: '1'
+      XS_DEMO: '0'
+      XS_PUBLIC_ORIGIN: https://${XS_DOMAIN:?Provide the store domain}
+      XS_PROXY_IP: 172.30.94.3
+      XS_SMTP_HOST:
+      XS_SMTP_USER:
+      XS_SMTP_PASSWORD:
+      XS_SMTP_FROM:
+      XS_S3_ENDPOINT:
+      XS_S3_BUCKET:
+      XS_S3_REGION:
+      XS_S3_ACCESS_KEY:
+      XS_S3_SECRET_KEY:
+      XS_S3_VIRTUAL_HOSTED:
+      XS_EPAY_QUERY_PAID_STATUS:
+    volumes:
+      - private:/app/.local
+      - objects:/app/.local/objects
+    ports: ['127.0.0.1:3080:3080']
+    security_opt: ['no-new-privileges:true']
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [store]
+    networks:
+      default:
+        ipv4_address: 172.30.94.3
+    environment:
+      XS_DOMAIN: ${XS_DOMAIN}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+      - config:/config
+  backup:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+      store: {condition: service_started}
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: xs
+      PGPASSWORD: ${XS_PG_ADMIN_PASSWORD}
+    volumes:
+      - ./deploy/backup.sh:/opt/backup.sh:ro
+      - ./deploy/restore.sh:/opt/restore.sh:ro
+      - ./backups:/backups
+      - objects:/objects:ro
+    entrypoint: ["sh", "/opt/backup.sh"]
+    command: ['loop']
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.94.0/24
+volumes:
+  database:
+  private:
+  objects:
+  tls:
+  config:

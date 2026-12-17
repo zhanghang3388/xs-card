@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>管理员登录 · XS 数字商城</title><link rel="icon" href="/static/images/logo.svg"><link rel="stylesheet" href="/static/admin.css"></head>
+<body class="login" hx-history="false"><main><div class="brand"><img src="/static/images/logo.svg" alt=""><span>XS CARD<small>商城管理后台</small></span></div>
+<section><h1>管理员登录</h1><p>登录后管理商品、库存与订单</p>
+<form method="post" action="/admin/login" class="fields">
+<label>管理密码<input type="password" name="password" autocomplete="current-password" required placeholder="请输入管理密码" autofocus></label>
+<label>两步验证<input name="code" maxlength="32" autocomplete="one-time-code" placeholder="未开启请留空，已开启填动态码或恢复码"></label>
+{% if !error.is_empty() %}<p role="alert" class="error">{{error}}</p>{% endif %}
+<button class="primary">登录后台</button></form><a class="back" href="/">返回商城</a></section></main></body></html>

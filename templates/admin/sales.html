@@ -1,0 +1,4 @@
+<div class="table"><table><thead><tr><th>订单号</th><th>商品</th><th>订单金额</th><th>状态</th><th>交付内容</th><th>下单时间</th></tr></thead><tbody>
+{% for row in rows %}<tr><td><code>{{row.number}}</code><small>{% if row.channel=="epay" %}易支付 {{row.trade}}{% else %}模拟交易{% endif %}</small></td><td>{{row.name}}</td><td>¥{{row.price()}}</td><td><span class="badge {% if row.state=="expired" %}off{% else if row.state!="delivered" %}warn{% endif %}">{{row.label()}}</span></td><td>{{row.kind}} {{row.reference}}{% if row.state=="paid" %}<small>等待自动补发</small>{% endif %}</td><td>{{row.created}}</td></tr>
+{% else %}<tr><td class="empty" colspan="6">暂无匹配的购买记录</td></tr>{% endfor %}
+</tbody></table></div>

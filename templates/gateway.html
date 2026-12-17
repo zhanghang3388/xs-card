@@ -1,0 +1,6 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>前往收银台</title><link rel="stylesheet" href="/static/site.css"></head>
+<body><main class="wrap inner orders"><div class="panel fulfillment"><h1>正在前往收银台</h1>
+<form id="gateway" method="post" action="{{url}}/api/pay/submit">
+{% for (key,value) in fields %}<input type="hidden" name="{{key}}" value="{{value}}">{% endfor %}
+<p>如果页面没有自动跳转，请点击下方按钮。</p><button class="primary btn" type="submit">继续支付</button></form></div></main>
+<script src="/static/cashier.js"></script></body></html>

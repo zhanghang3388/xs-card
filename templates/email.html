@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}邮箱验证 · {{shop.shop_name}}{% endblock %}
+{% block orders_active %}aria-current="page"{% endblock %}
+{% block main %}<div class="wrap inner orders" hx-history="false">
+<nav class="trail"><a href="/">首页</a> / <a href="/orders">我的订单</a> / 邮箱验证</nav>
+<section class="panel history email-page">
+{% if verify %}<h1>输入验证码</h1><p>如订单信息与邮箱匹配，你将收到一封验证邮件。验证码 10 分钟内有效，请在此浏览器完成验证。</p>
+{% if !error.is_empty() %}<p role="alert" class="mail-error">{{error}}</p>{% endif %}
+<form action="/orders/verify" method="post"><label>邮箱验证码<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6 位数字" required></label><button class="primary btn">确认验证</button></form><a href="/orders/email">未收到验证码？60 秒后重新申请</a>
+{% else %}<h1>{% if number.is_empty() %}找回已购订单{% else %}绑定订单邮箱{% endif %}</h1>
+<p>首次绑定请使用下单时的浏览器。验证后可接收发货通知，并在其他设备找回这笔已交付订单。</p>
+<form method="post" action="/orders/email"><label>订单号<input name="number" value="{{number}}" required maxlength="32" placeholder="请输入 XS 开头的订单号"></label><label>邮箱地址<input name="email" type="email" required maxlength="254" placeholder="请输入常用邮箱" autocomplete="email"></label><button type="submit" class="primary btn">发送验证码</button></form>
+{% endif %}
+{% if preview %}<small>本地演示的邮件保存在项目目录 .local/mail-preview/，不会发送到真实邮箱。</small>{% endif %}
+</section></div>{% endblock %}

@@ -1,0 +1,6 @@
+{% if !item.revision.is_empty() %}<div class="cover custom-cover"><img src="/covers/{{item.slug}}/{{item.revision}}" alt="{{item.name}}"></div>{% else %}
+<div class="cover {{ item.theme }} art-{{ item.icon }}" aria-hidden="true">
+  <div class="emblem"><svg class="icon"><use href="/static/images/icons.svg#{{ item.icon }}"/></svg></div>
+  <b>{{ item.cover }}</b>
+</div>
+{% endif %}

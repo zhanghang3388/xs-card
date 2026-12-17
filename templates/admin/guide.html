@@ -1,0 +1,8 @@
+{% extends "admin/base.html" %}
+{% block active %}guides{% endblock %}{% block title %}编辑文章{% endblock %}{% block heading %}{% if item.slug.is_empty() %}新建文章{% else %}编辑文章{% endif %}{% endblock %}{% block action %}<a href="/admin/guides">返回内容中心</a>{% endblock %}
+{% block content %}<section><form class="fields edit" method="post"><label class="wide">文章标题<input name="title" required maxlength="100" value="{{item.title}}"></label>
+<label>文章标识<input name="slug" maxlength="64" pattern="[a-z0-9][a-z0-9\-]*" value="{{item.slug}}" {% if !item.slug.is_empty() %}readonly{% endif %} placeholder="如 activation-guide，保存后不可更改" required></label>
+<label>关联商品<select name="product"><option value="">不关联</option>{% for product in products %}<option value="{{product.slug}}" {% if item.product==product.slug %}selected{% endif %}>{{product.name}}</option>{% endfor %}</select></label>
+<label class="wide">摘要与搜索描述<textarea required rows="3" maxlength="300" name="summary">{{item.summary}}</textarea></label>
+<label class="wide">正文 · Markdown<textarea required rows="16" maxlength="50000" name="body" placeholder="可用 ## 小标题、**加粗** 和 - 列表。">{{item.body}}</textarea></label>
+<div class="actions wide"><button name="published" value="true" class="primary">{% if item.published %}更新文章{% else %}发布文章{% endif %}</button><button name="published" value="false">{% if item.published %}撤回为草稿{% else %}保存草稿{% endif %}</button></div></form></section>{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% block active %}dash{% endblock %}{% block title %}经营概览{% endblock %}{% block heading %}经营概览{% endblock %}
+{% block action %}<a class="button primary" href="/admin/products/new">＋ 新建商品</a>{% endblock %}
+{% block content %}
+<div class="metrics">
+<a href="/admin/products"><svg><use href="/static/images/icons.svg#briefcase"/></svg>在售商品<strong>{{live}} <small>/ {{total}}</small></strong></a>
+<a href="/admin/stock"><svg><use href="/static/images/icons.svg#key"/></svg>可用卡密<strong>{{available}} <small>张</small></strong></a>
+<a href="/admin/orders"><svg><use href="/static/images/icons.svg#sheet"/></svg>已交付订单<strong>{{orders}} <small>笔</small></strong></a>
+<a href="/admin/reports"><svg><use href="/static/images/icons.svg#slides"/></svg>易支付实收<strong>¥{{amount}}</strong></a></div>
+<section class="pane"><div class="bar queue"><a href="/admin/settings">{% if mode=="demo" %}本地模拟支付{% else if mode=="epay" %}易支付已启用{% else %}暂停下单{% endif %}</a><a href="/admin/orders?state=pending">待付款 {{pending}} 笔</a><a href="/admin/orders?state=paid" {% if waiting>0 %}class="badge warn"{% endif %}>已付款待发货 {{waiting}} 笔</a></div></section>
+<section class="pane"><div class="bar"><h2>最近订单</h2><a href="/admin/orders">全部订单 →</a></div>{% include "sales.html" %}</section>
+<section class="pane"><div class="bar"><h2>库存较少的商品</h2><a href="/admin/stock">管理库存 →</a></div>
+{% for item in low %}<div class="line"><span>{{item.name}}</span><span class="muted">剩余 {{item.stock.unwrap_or_default()}} 张</span><a href="/admin/stock/{{item.slug}}">补充卡密</a></div>{% endfor %}</section>
+{% endblock %}

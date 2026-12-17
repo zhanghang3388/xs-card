@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ order.title() }} · {{ shop.shop_name }}{% endblock %}
+{% block orders_active %}aria-current="page"{% endblock %}
+{% block main %}
+<div class="wrap inner orders" hx-history="false">
+  <nav class="trail" aria-label="当前位置"><a href="/">首页</a> / <a href="/orders">我的订单</a> / 订单详情</nav>
+  <article class="panel fulfillment">
+    <header class="fulfillment-head"><h1>订单详情</h1><span class="delivered pending">{{order.title()}}</span></header>
+    <div class="order-number">订单号 <span id="number">{{order.number}}</span><button hidden class="copy-link" type="button" data-copy="number">复制订单号</button></div>
+    <div class="purchased-item">
+      <span class="delivery-icon"><svg class="icon" aria-hidden="true"><use href="/static/images/icons.svg#{% if order.file_id.is_some() %}file{% else %}key{% endif %}"/></svg></span>
+      <div><h2><a href="/products/{{order.slug}}">{{order.name}}</a></h2><span>{% if order.file_id.is_some() %}数字文件{% else %}卡密发货{% endif %} · 数量 1</span></div>
+      <strong>¥{{order.price()}}</strong>
+    </div>
+    {% if order.sale_cents>0 || order.coupon_cents>0 %}<p class="saving">合计已减 ¥{{order.saving()}}{% if order.coupon_cents>0 %} · 已使用优惠码{% endif %}</p>{% endif %}
+    <section class="delivery">
+    {% if order.state=="pending" %}
+      <h2>确认付款</h2><p>请在北京时间 {{ order.deadline }} 前完成付款，超时后订单将过期。</p>
+      {% if order.payable(shop) %}
+      <div class="delivery-row"><form method="post" action="/orders/{{order.number}}/pay"><button type="submit" class="primary btn">{% if order.channel=="demo" %}模拟付款{% else %}前往收银台{% endif %} ¥{{order.price()}}</button></form></div>
+      {% if order.channel=="demo" %}<p>本地测试，不会扣款。确认后可领取测试商品。</p>{% else %}<p>付款后此页将自动更新。已完成付款请勿重复支付。</p>{% endif %}
+      {% else %}<p>当前收款通道已暂停，请稍后再试。</p>{% endif %}
+    {% else if order.state=="expired" %}<h2>订单已过期</h2><p>未付款可返回商品页重新下单。若已扣款，请保留订单号并联系客服核实。</p>
+      <div class="delivery-row"><a class="primary btn" href="/products/{{order.slug}}">返回商品</a></div>
+    {% else %}<h2>付款已确认</h2><p>系统正在安排发货，请勿重复支付。发货完成后会自动更新本页，也可稍后在「我的订单」中领取。</p>{% endif %}
+    <span class="copy-feedback" role="status"></span></section>
+    {% if bind_email %}<div class="email-invite"><a href="/orders/email?number={{order.number}}">绑定邮箱</a>，接收发货通知并在其他设备找回此订单。</div>{% else if email_bound %}<div class="email-bound" role="status">邮箱已验证，交付后可在其他设备找回此订单。</div>{% endif %}
+    <div class="receipt-links"><a href="/orders">我的订单</a><a href="/orders/{{order.number}}" {% if order.state!="expired" %}hx-get="/orders/{{order.number}}/status?seen={{order.state}}" hx-trigger="every 6s" hx-swap="none"{% endif %}>刷新状态</a></div>
+  </article>
+</div><script defer src="/static/copy.js"></script>
+{% endblock %}

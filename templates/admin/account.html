@@ -1,0 +1,9 @@
+{% extends "admin/base.html" %}
+{% block active %}account{% endblock %}{% block title %}账户安全{% endblock %}{% block heading %}账户安全{% endblock %}
+{% block content %}<section class="compact"><h2>修改管理密码</h2><p>修改成功后所有管理会话都会退出，请使用新密码登录。</p>
+<form class="fields" method="post"><label>当前密码<input type="password" name="current" required autocomplete="current-password"></label><label>新密码<input type="password" name="password" placeholder="至少 12 个字符" minlength="12" autocomplete="new-password" required></label><label>确认新密码<input name="confirm" type="password" minlength="12" required autocomplete="new-password"></label>
+{% if enabled %}<label>动态验证码<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>{% endif %}{% if !error.is_empty() %}<p role="alert" class="error">{{error}}</p>{% endif %}<button class="primary">保存新密码</button></form></section>
+<section class="compact"><h2>两步验证　<span class="badge {% if !enabled %}off{% endif %}">{% if enabled %}已开启{% else %}未开启{% endif %}</span></h2>
+<p>使用身份验证器生成 6 位动态码。动态码每 30 秒更新，每个码只能验证一次。开启或关闭后需要重新登录。</p>
+<form class="fields" method="post" action="/admin/account/totp"><label>当前密码<input type="password" name="current" required autocomplete="current-password"></label>
+{% if enabled %}<label>动态验证码<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button name="op" value="disable">关闭两步验证</button>{% else %}<button name="op" value="start">设置两步验证</button>{% endif %}</form></section>{% endblock %}

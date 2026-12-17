@@ -1,0 +1,13 @@
+{$XS_DOMAIN} {
+    @private path /admin* /.local* /backups*
+    respond @private 404
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy same-origin
+        X-Frame-Options DENY
+    }
+    reverse_proxy store:3080 {
+        header_up X-XS-Client-IP {remote_host}
+    }
+}

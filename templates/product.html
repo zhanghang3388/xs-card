@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title() }}{% endblock %}
+{% block description %}{{ item.description() }}{% endblock %}
+{% block metadata %}<link rel="canonical" href="{{canonical}}"><script type="application/ld+json">{{structured|safe}}</script>{% endblock %}
+{% block main %}
+<div class="wrap inner">
+  <p class="trail"><a href="/">首页</a> / <a href="/#{{ item.category }}">{{ item.category_name }}</a> / {{ item.name }}</p>
+  <article class="detail panel">
+    {% include "cover.html" %}
+    <div>
+      <h1>{{ item.name }}</h1>
+      <div class="price-row"><strong>¥{{ item.price() }}{% if item.sale_cents>0 %} <del>¥{{item.original()}}</del>{% endif %}</strong><span>{% if let Some(n) = item.stock %}库存 {{ n }} · 卡密发货{% else %}数字文件 · 在线下载{% endif %}</span></div>
+      <p>{{ item.details }}</p>
+      <p>购买后可在「我的订单」中随时{% if item.stock.is_some() %}查看和复制卡密。{% else %}重新下载已购文件。{% endif %}</p>
+      {% if !item.terms.is_empty() %}<div class="buy-terms"><b>购买须知</b><p>{{item.terms}}</p></div>{% endif %}
+      {% if item.sale_cents>0 %}<small class="sale-tag">限时优惠已生效</small>{% endif %}
+      {% if item.ready() && shop.mode!="off" %}<details class="coupon" {% if !coupon_error.is_empty() %}open{% endif %}>
+        <summary>使用优惠码</summary>
+        <input aria-label="优惠码" name="coupon" form="purchase" value="{{coupon}}" placeholder="输入优惠码，付款前确认金额" maxlength="32" {% if !coupon_error.is_empty() %}autofocus aria-invalid="true" aria-describedby="coupon-error"{% endif %}>
+        {% if !coupon_error.is_empty() %}<div id="coupon-error" role="alert">{{coupon_error}} <a href="/orders">查看我的订单</a></div>{% endif %}
+      </details>{% endif %}
+      <div class="buttons">
+        <form id="purchase" action="/products/{{ item.slug }}/purchase" method="post">{% if shop.mode=="off" %}<button class="btn outline buy" disabled>暂未开放购买</button>{% else if item.ready() %}<button type="submit" class="btn primary buy">购买</button>{% else %}<button class="btn outline buy" disabled>暂时缺货</button>{% endif %}</form>
+        <a class="btn outline" href="/help#guide">购买指南</a>
+      </div>
+      {% if shop.mode=="demo" %}<small>本地演示，下单后可模拟付款领取{% if item.stock.is_some() %}示例卡密{% else %}样例文件{% endif %}，不扣款。</small>{% endif %}
+    </div>
+  </article>
+  {% if !rich.is_empty() %}<section class="panel copy-body"><h2>商品详情</h2>{{rich|safe}}</section>{% endif %}
+  {% if !item.faq.is_empty() %}<section class="panel copy-body"><h2>常见问答</h2>{% for (q,a) in item.questions() %}<h3>{{q}}</h3><p>{{a}}</p>{% endfor %}</section>{% endif %}
+  {% if !related.is_empty() %}<section class="panel copy-body"><h2>相关教程</h2>{% for g in related %}<a class="guide-link" href="/guides/{{g.slug}}">{{g.title}} →</a>{% endfor %}</section>{% endif %}
+</div>
+{% endblock %}

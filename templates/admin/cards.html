@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% block active %}stock{% endblock %}{% block title %}卡密明细{% endblock %}{% block heading %}卡密明细{% endblock %}
+{% block action %}<a class="button primary" href="/admin/stock/{{item.slug}}">导入卡密</a>{% endblock %}
+{% block content %}
+<section class="pane"><div class="bar"><h2>{{item.name}} · 批次管理</h2></div>
+<div class="table"><table><thead><tr><th>批次</th><th>总数</th><th>可用</th><th>停用</th><th>批量操作</th></tr></thead><tbody>
+{% for batch in batches %}<tr><td>{{batch.batch}}</td><td>{{batch.total}}</td><td>{{batch.available}}</td><td>{{batch.disabled}}</td><td><form method="post" class="actions"><input type="hidden" name="batch" value="{{batch.batch}}">{% if batch.available>0 %}<details><summary>停用可用卡</summary><button name="disabled" value="true">确认停用 {{batch.available}} 张</button></details>{% endif %}{% if batch.disabled>0 %}<details><summary>恢复停用卡</summary><button name="disabled" value="false">确认恢复 {{batch.disabled}} 张</button></details>{% endif %}</form></td></tr>
+{% else %}<tr><td colspan="5" class="empty">尚无卡密</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="pane"><form class="bar stock-filter"><select name="batch" aria-label="批次"><option value="">全部批次</option>{% for batch in batches %}<option {% if filter.batch==batch.batch %}selected{% endif %}>{{batch.batch}}</option>{% endfor %}</select>
+<select name="status" aria-label="状态"><option value="">全部状态</option>{% for val in ["可用","已预留","已交付","已停用"] %}<option {% if filter.status.as_str()==*val %}selected{% endif %}>{{val}}</option>{% endfor %}</select><button>筛选</button></form>
+<div class="table"><table><thead><tr><th>卡密编号</th><th>批次</th><th>导入时间</th><th>状态</th><th>关联订单</th><th>操作</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>#{{row.id}}</td><td>{{row.batch}}</td><td>{{row.created}}</td><td><span class="badge {% if row.status!="可用" %}off{% endif %}">{{row.status}}</span></td><td><a href="/admin/orders?q={{row.reference}}">{{row.reference}}</a></td><td>{% if row.status=="可用" || row.status=="已停用" %}<form method="post"><input type="hidden" name="id" value="{{row.id}}">{% if row.status=="可用" %}<button name="disabled" value="true">停用</button>{% else %}<button name="disabled" value="false">恢复</button>{% endif %}</form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">没有符合条件的卡密</td></tr>{% endfor %}</tbody></table></div>
+<form class="pages"><input type="hidden" name="batch" value="{{filter.batch}}"><input type="hidden" name="status" value="{{filter.status}}">{% if filter.p>1 %}<button name="p" value="{{filter.p-1}}">上一页</button>{% endif %} 第 {{filter.p}} 页 {% if more %}<button name="p" value="{{filter.p+1}}">下一页</button>{% endif %}</form></section>
+{% endblock %}

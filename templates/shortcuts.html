@@ -1,0 +1,8 @@
+<nav class="shortcuts" aria-label="商品分类">
+  {% for link in shortcuts %}
+  <a href="/categories/{{ link.target }}">
+    <span><svg class="icon" aria-hidden="true"><use href="/static/images/icons.svg#{{ link.icon }}"/></svg></span>
+    {{ link.name }}
+  </a>
+  {% endfor %}
+</nav>

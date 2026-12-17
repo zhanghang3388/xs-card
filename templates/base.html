@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{shop.shop_name}} · {{shop.seo_title}}{% endblock %} | XS CARD</title>
+  <meta name="description" content="{% block description %}{{shop.description}}{% endblock %}">
+  <link rel="icon" href="/static/images/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/site.css">
+  <script defer src="/static/vendor/htmx.min.js"></script>
+  {% block metadata %}{% endblock %}
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a href="/" class="brand" aria-label="{{shop.shop_name}}首页">
+        <img src="/static/images/logo.svg" width="51" height="50" alt="">
+        <span><b>XS CARD</b><small>{{shop.shop_name}}</small></span>
+      </a>
+      <nav class="menu {% if !shop.navigation.is_empty() %}custom-nav{% endif %}" aria-label="主导航">
+        <a {% block active %}{% endblock %} href="/">首页</a>
+{% if shop.navigation.is_empty() %}        <a href="/#software">软件授权</a><a href="/#design">数字素材</a>
+        <a href="/#office">办公模板</a>{% else %}{% for entry in shop.navigation %}<a href="{{entry.destination}}">{{entry.title}}</a>{% endfor %}{% endif %}<a {% block orders_active %}{% endblock %} href="/orders">订单查询</a><a href="/help">帮助中心</a>
+      </nav>
+      <details class="mobile-nav"><summary aria-label="打开导航"><svg class="icon"><use href="/static/images/icons.svg#menu"/></svg></summary>
+        <nav aria-label="手机导航"><a href="/">首页</a>{% if shop.navigation.is_empty() %}<a href="/categories/software">软件授权</a><a href="/categories/design">数字素材</a><a href="/categories/office">办公模板</a>{% else %}{% for entry in shop.navigation %}<a href="{{entry.destination}}">{{entry.title}}</a>{% endfor %}{% endif %}<a href="/orders">订单查询</a><a href="/help">帮助中心</a></nav>
+      </details>
+    </div>
+  </header>
+  <main>{% block main %}{% endblock %}</main>
+  <footer class="wrap footer"><span>XS CARD · {{shop.shop_name}}</span><span>{% if shop.mode=="demo" %}本地模拟交易，不会扣款{% endif %}{% if !shop.support.is_empty() %}　客服 {{shop.support}}{% endif %}</span><a href="/help">帮助中心</a></footer>
+</body>
+</html>

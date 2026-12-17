@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}购买指南与常见问题{% endblock %}
+{% block main %}
+<div class="wrap inner">
+  <p class="trail"><a href="/">首页</a> / 帮助中心</p>
+  <article class="panel help">
+    <h1>帮助中心</h1>
+    <h2 id="guide">购买指南</h2>
+    <p>在商品详情页核对授权期限、使用平台或文件格式，点击「购买」。进入订单详情页后，在有效期内完成付款。付款确认后会自动发货。{% if shop.mode=="demo" %}当前为本地演示，模拟付款不会扣款。{% endif %}</p>
+    <h2 id="order">如何找回购买内容？</h2>
+    <p>在首页输入订单号，或在「我的订单」中选择购买记录。新订单与下单时的浏览器关联，换设备、清除 Cookie 或凭据过期后，无法仅凭订单号领取。请及时保存卡密或下载文件。</p>
+    {% if email_enabled %}<p>在原浏览器打开订单详情，点击「绑定邮箱」并完成验证。之后可在其他设备<a href="/orders/email">通过邮箱找回</a>已交付的订单。每次验证只授权这一笔订单，有效期 30 天。请妥善保存订单号。</p>{% endif %}
+    <h2>怎样领取卡密或重新下载文件？</h2>
+    <p>在订单详情页点击「复制卡密」或「下载文件」。同一订单可重复查看卡密或下载原文件，无需再次购买。</p>
+    {% if let Some(number)=shop.sample_card %}<p>可用公开样例 <a href="/orders/{{number}}">{{number}}</a> 查看示例卡密。{% if let Some(file)=shop.sample_file %}也可用 <a href="/orders/{{file}}">{{file}}</a> 下载素材样例。{% endif %}</p>{% endif %}
+    {% if !shop.support.is_empty() %}<h2>联系客服</h2><p>{{shop.support}}</p>{% endif %}
+    <p><a href="/guides">浏览使用教程与购买指南 →</a></p><div class="buttons"><a href="/orders" class="btn primary">我的订单</a><a href="/" class="btn outline">返回商城</a></div>
+  </article>
+</div>
+{% endblock %}
