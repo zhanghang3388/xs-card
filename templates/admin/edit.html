@@ -2,25 +2,61 @@
 {% block active %}products{% endblock %}{% block title %}商品信息{% endblock %}{% block heading %}{% if item.slug.is_empty() %}新建商品{% else %}编辑商品{% endif %}{% endblock %}
 {% block action %}<a href="/admin/products">返回商品列表</a>{% endblock %}
 {% block content %}
-<section><form class="edit fields" method="post">
-<label>商品名称<input name="name" value="{{item.name}}" maxlength="100" placeholder="如 轻记笔记年度激活码" required></label>
-<label>商品标识<input name="slug" value="{{item.slug}}" {% if !item.slug.is_empty() %}readonly{% endif %} maxlength="64" placeholder="小写字母、数字和短横线，保存后不可更改" pattern="[a-z0-9][a-z0-9\-]*" required></label>
+<link rel="stylesheet" href="/static/markdown.css">
+<link rel="stylesheet" href="/static/editor.css">
+<section><form class="edit fields" method="post" enctype="multipart/form-data">
+<label class="wide">商品名称<input name="name" value="{{item.name}}" maxlength="100" placeholder="如 轻记笔记年度激活码" required></label>
 <label>交付方式{% if item.slug.is_empty() %}<select name="kind"><option value="card">卡密发货</option><option value="file">文件下载</option></select>{% else %}<input type="hidden" name="kind" value="{{item.kind}}"><input value="{% if item.kind=="card" %}卡密发货{% else %}文件下载{% endif %}" readonly>{% endif %}</label>
-<label>商品分类<select name="category">{% for group in groups %}<option value="{{group.slug}}" {% if group.slug==item.category %}selected{% endif %}>{{group.name}}</option>{% endfor %}</select></label>
+<label>商品分类<select name="category" required>
+{% for group in groups %}<option value="{{group.slug}}" {% if group.slug==item.category %}selected{% endif %}>{{group.name}}</option>
+{% else %}<option value="">请先新增商品分类</option>{% endfor %}</select>
+{% if groups.is_empty() %}<a href="/admin/categories">前往新增分类 ↗</a>{% endif %}</label>
 <label>售价（元）<input type="number" step="0.01" min="0.01" max="21474836.47" name="price" value="{% if item.price_cents>0 %}{{item.original()}}{% endif %}" required></label>
 <label>显示顺序<input type="number" name="position" value="{{item.position}}" required></label>
-<label>封面短标题<input name="cover" maxlength="12" value="{{item.cover}}" required></label>
-<label>封面配色<select name="theme">{% for theme in themes %}<option value="{{theme.0}}" {% if item.theme==theme.0 %}selected{% endif %}>{{theme.1}}</option>{% endfor %}</select></label>
+<div id="photo" class="wide cover-upload">
+  <span class="cover-thumb">
+    <svg aria-hidden="true"><use href="/static/images/icons.svg#image"/></svg>
+    <img alt="" {% if !item.revision.is_empty() %}src="/admin/products/{{item.slug}}/cover"{% else %}hidden{% endif %}>
+  </span>
+  <div>
+    <label>商品封面<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <p>可上传 PNG、JPG 或 WebP，最大 5 MiB，宽高均不超过 5000 像素。建议使用 3∶2 图片，方形图标也会完整显示。</p>
+    {% if !item.revision.is_empty() %}<label class="icon-clear"><input type="checkbox" name="clear_cover" value="true">恢复默认封面</label>
+    {% else %}<p>不上传时，系统会自动生成封面。</p>{% endif %}
+  </div>
+</div>
+<div class="wide product-gallery" data-limit="{{limit}}">
+  <div class="gallery-heading">
+    <label for="gallery-files">商品展示图 <span class="gallery-count">{{images.len()}} / {{limit}}</span></label>
+    <span>显示在商品详情页，可插入下方正文</span>
+  </div>
+  <div class="gallery-grid">
+    {% for image in images %}
+    <div class="gallery-card" data-number="{{image.number}}" data-revision="{{image.revision}}">
+      <img src="/admin/product-images/{{image.revision}}" alt="图{{image.number}}">
+    </div>
+    {% endfor %}
+    <label class="gallery-add">
+      <input type="file" id="gallery-files" name="gallery" accept="image/png,image/jpeg,image/webp" multiple>
+      <svg aria-hidden="true"><use href="/static/images/icons.svg#image"/></svg>
+      <strong>添加图片</strong><span>可多选或拖入</span>
+    </label>
+  </div>
+  <p>可上传 PNG、JPG 或 WebP，每张不超过 5 MiB。拖动图片或点击箭头调整展示顺序。</p>
+  <p class="error" role="alert" hidden></p>
+</div>
 <label class="wide">商品描述<textarea required rows="3" name="details" maxlength="4000" placeholder="说明适用范围、有效期或文件清单">{{item.details}}</textarea></label>
-<label class="wide">图文详情 · Markdown<textarea rows="6" name="rich_text" maxlength="20000" placeholder="支持 Markdown，可用 ## 小标题、**加粗** 和 - 列表。">{{item.rich_text}}</textarea></label>
+<div class="wide md-field">
+  <label for="markdown">图文详情</label>
+  <textarea id="markdown" rows="12" name="rich_text" maxlength="20000" placeholder="介绍商品特点、使用步骤或服务内容。可直接粘贴图片，也可用上方工具排版。">{{item.rich_text}}</textarea>
+</div>
 <label class="wide">购买须知<textarea name="terms" maxlength="2000" rows="3" placeholder="适用地区、授权范围或注意事项">{{item.terms}}</textarea></label>
 <details class="wide seo-edit" {% if !item.faq.is_empty() %}open{% endif %}><summary>搜索展示与常见问答</summary><div class="fields">
 <label>搜索标题<input name="meta_title" maxlength="100" value="{{item.meta_title}}" placeholder="默认使用商品名称"></label>
 <label>搜索摘要<textarea name="meta_description" maxlength="300" rows="2" placeholder="默认使用商品描述">{{item.meta_description}}</textarea></label>
 <label>常见问答 · 每行一组，使用竖线分隔<textarea name="faq" maxlength="4000" rows="4" placeholder="如何领取？|付款成功后在我的订单中领取。">{{item.faq}}</textarea></label></div></details>
 <div class="wide actions"><button class="primary">{% if item.slug.is_empty() %}保存并配置交付{% else %}保存修改{% endif %}</button>{% if item.slug.is_empty() %}<span class="muted">新商品默认下架</span>{% else %}<a href="/admin/stock/{{ item.slug }}">管理交付内容</a>{% endif %}</div></form></section>
-<section id="photo"><h2>自定义封面</h2>{% if item.slug.is_empty() %}<p>保存商品后，可在编辑页上传封面图片。</p>{% else %}
-{% if !item.revision.is_empty() %}<img class="cover-preview" src="/admin/products/{{item.slug}}/cover" alt="当前封面">{% endif %}
-<form action="/admin/products/{{item.slug}}/cover" method="post" enctype="multipart/form-data" class="fields"><label>JPG、PNG 或 WebP，最大 5 MiB<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label><div><button class="primary">上传封面</button></div></form>
-{% if !item.revision.is_empty() %}<form action="/admin/products/{{item.slug}}/cover/clear" method="post" class="fields"><div><button>恢复默认封面</button></div></form>{% endif %}{% endif %}</section>
+<script defer src="/static/image-preview.js"></script>
+<script defer src="/static/product-images.js"></script>
+<script defer src="/static/editor.js"></script>
 {% endblock %}

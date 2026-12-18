@@ -33,7 +33,7 @@
   {% if !picks.is_empty() %}<section class="group"><div class="group-title"><h2>店主推荐</h2></div><div class="grid">{% for item in picks %}{% include "card.html" %}{% endfor %}</div></section>{% endif %}
   {% for section in sections %}
   <section class="group" id="{{ section.slug }}">
-    <div class="group-title"><h2>{{ section.name }}</h2><p>{{ section.summary }}</p></div>
+    <div class="group-title"><h2>{% if let Some(url) = section.icon_url %}<img src="{{url}}" alt="">{% endif %}{{ section.name }}</h2><p>{{ section.summary }}</p></div>
     <div class="grid">
       {% for item in section.items %}{% include "card.html" %}{% endfor %}
     </div>

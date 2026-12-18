@@ -46,7 +46,8 @@
     margin-inline: calc(var(--short) * var(--slot) / max(1, var(--columns) - 1) / 2);
   }
 }
-.shortcut span {display: grid; place-items: center; width: 38px; height: 38px; background: #101b2f; color: white; border-radius: 10px}
+.shortcut img, .shortcut span {width: 38px; height: 38px; object-fit: contain}
+.shortcut span {display: grid; place-items: center; background: #101b2f; color: white; border-radius: 10px}
 .shortcut svg {display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round}
 .shortcut b {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; line-height: 1.25; text-align: center; overflow-wrap: anywhere}
 a.shortcut:is(:hover, :focus-visible) {background: #fff9e8; border-color: #ffdb7d}
@@ -62,7 +63,7 @@ a.shortcut:hover span {color: var(--gold)}
 @container (max-width: 600px) {
   .shortcuts {--gap: 6px; --inset: 9px}
   .shortcut {min-height: 68px; padding: 6px 1px; background: transparent; border-color: transparent}
-  .shortcut span {width: 35px; height: 35px}
+  .shortcut img, .shortcut span {width: 35px; height: 35px}
   .shortcut svg {width: 20px; height: 20px}
 }
 @container (max-width: 470px) {.shortcuts {--capacity: 4}}

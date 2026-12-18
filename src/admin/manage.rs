@@ -1,5 +1,8 @@
 use super::*;
-use axum::extract::Multipart;
+use crate::content::Picture;
+use crate::gallery;
+use axum::extract::{FromRequest, Multipart, Request};
+use serde::de::DeserializeOwned;
 
 #[derive(Template)]
 #[template(path = "admin/products.html")]
@@ -30,45 +33,98 @@ pub async fn stock(State(app): State<App>, Query(search): Query<Search>) -> Web 
     listing(app, search, true).await
 }
 
-const THEMES: &[(&str, &str)] = &[
-    ("azure", "天蓝"),
-    ("violet", "紫罗兰"),
-    ("cyan", "浅蓝"),
-    ("coral", "珊瑚红"),
-    ("indigo", "靛蓝"),
-    ("teal", "松绿"),
-    ("plum", "紫红"),
-    ("orange", "橙色"),
-];
+#[derive(Default)]
+struct Pictures {
+    main: Option<Vec<u8>>,
+    gallery: Vec<gallery::Upload>,
+}
+
+// Use the same typed form validation for browser uploads and plain form submissions.
+async fn image_form<T: DeserializeOwned>(
+    req: Request,
+    key: &str,
+    picture: Picture,
+) -> Web<(T, Pictures)> {
+    let multipart = req
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.starts_with("multipart/form-data"));
+    if !multipart {
+        let Form(fields) = Form::from_request(req, &())
+            .await
+            .map_err(|_| invalid("请检查表单内容"))?;
+        return Ok((fields, Pictures::default()));
+    }
+    let mut form = Multipart::from_request(req, &())
+        .await
+        .map_err(|_| invalid("无法读取表单"))?;
+    let mut fields = Vec::new();
+    let mut images = Pictures::default();
+    while let Some(part) = form
+        .next_field()
+        .await
+        .map_err(|_| invalid("无法读取表单"))?
+    {
+        let name = part.name().ok_or(invalid("表单字段无效"))?.to_owned();
+        if name == key {
+            if images.main.is_some() {
+                return Err(invalid("只能上传一张图片"));
+            }
+            images.main = picture.read(part).await?.map(|file| file.content);
+        } else if name == "gallery" && picture == Picture::ProductCover {
+            if images.gallery.len() >= gallery::LIMIT {
+                return Err(invalid("商品展示图最多 9 张"));
+            }
+            if let Some(file) = Picture::Gallery.read(part).await? {
+                images.gallery.push(file);
+            }
+        } else {
+            if part.file_name().is_some() || fields.len() >= 32 {
+                return Err(invalid("表单字段无效"));
+            }
+            fields.push((
+                name,
+                part.text().await.map_err(|_| invalid("表单字段无效"))?,
+            ));
+        }
+    }
+    let encoded = serde_urlencoded::to_string(fields).map_err(|_| invalid("表单字段无效"))?;
+    let fields =
+        serde_urlencoded::from_str(&encoded).map_err(|_| invalid("请检查表单内容和顺序"))?;
+    Ok((fields, images))
+}
+
 #[derive(Template)]
 #[template(path = "admin/edit.html")]
 struct Edit {
     item: Product,
     groups: Vec<Category>,
-    themes: &'static [(&'static str, &'static str)],
+    images: Vec<gallery::Image>,
+    limit: usize,
 }
 pub async fn new_product(State(app): State<App>) -> Web {
     Ok(page(Edit {
         item: Product::default(),
+        images: Vec::new(),
+        limit: gallery::LIMIT,
         groups: app.groups().await?,
-        themes: THEMES,
     }))
 }
 pub async fn edit(State(app): State<App>, Path(slug): Path<String>) -> Web {
     Ok(page(Edit {
         item: app.product(&slug).await?.ok_or(MISSING)?,
+        images: gallery::list(&app, &slug).await?,
+        limit: gallery::LIMIT,
         groups: app.groups().await?,
-        themes: THEMES,
     }))
 }
 #[derive(Deserialize)]
-pub struct ProductForm {
-    slug: String,
+struct ProductForm {
     name: String,
     kind: String,
     category: String,
     price: String,
-    cover: String,
     details: String,
     #[serde(default)]
     rich_text: String,
@@ -80,7 +136,11 @@ pub struct ProductForm {
     meta_description: String,
     #[serde(default)]
     faq: String,
-    theme: String,
+    #[serde(default)]
+    clear_cover: bool,
+    gallery_order: Option<String>,
+    #[serde(default)]
+    gallery_base: String,
     position: i32,
 }
 pub(super) fn valid_slug(value: &str) -> bool {
@@ -99,22 +159,22 @@ fn field(value: &str, max: usize) -> Web<&str> {
         Ok(v)
     }
 }
-pub async fn create(State(app): State<App>, Form(form): Form<ProductForm>) -> Web {
-    save(app, None, form).await
+pub async fn create(State(app): State<App>, req: Request) -> Web {
+    save(app, None, req).await
 }
-pub async fn update(
-    State(app): State<App>,
-    Path(slug): Path<String>,
-    Form(form): Form<ProductForm>,
-) -> Web {
-    save(app, Some(slug), form).await
+pub async fn update(State(app): State<App>, Path(slug): Path<String>, req: Request) -> Web {
+    save(app, Some(slug), req).await
 }
-async fn save(app: App, existing: Option<String>, f: ProductForm) -> Web {
-    if !valid_slug(&f.slug) || f.slug == "new" || existing.as_ref().is_some_and(|s| s != &f.slug) {
-        return Err(invalid("商品标识无效或已更改"));
+async fn save(app: App, existing: Option<String>, req: Request) -> Web {
+    let (f, images) = image_form::<ProductForm>(req, "photo", Picture::ProductCover).await?;
+    let cover = images.main;
+    if !matches!(f.kind.as_str(), "card" | "file") {
+        return Err(invalid("商品交付方式不正确"));
     }
-    if !matches!(f.kind.as_str(), "card" | "file") || !THEMES.iter().any(|t| t.0 == f.theme) {
-        return Err(invalid("商品类型或主题不正确"));
+    let editing = existing.is_some();
+    let slug = existing.unwrap_or_else(|| format!("p-{}", hex::encode(random::<12>())));
+    if f.clear_cover && (!editing || cover.is_some()) {
+        return Err(invalid("请选择上传封面或恢复默认封面"));
     }
     let amount = db::cents(&f.price).ok_or(invalid("价格必须大于零，最多两位小数"))?;
     let mut tx = app.pool.begin().await?;
@@ -125,19 +185,18 @@ async fn save(app: App, existing: Option<String>, f: ProductForm) -> Web {
     if !exists {
         return Err(invalid("分类不存在"));
     }
-    let sql = if existing.is_some() {
-        "UPDATE products SET name=$2,category=$3,price_cents=$4,details=$5,theme=$6,cover=$7,position=$8 WHERE slug=$1 AND kind=$9"
+    let sql = if editing {
+        "UPDATE products SET name=$2,category=$3,price_cents=$4,details=$5,position=$6,
+         cover=CASE WHEN cover=left(name,12) THEN left($2,12) ELSE cover END WHERE slug=$1 AND kind=$7"
     } else {
-        "INSERT INTO products(slug,name,category,price_cents,details,theme,cover,position,kind,icon) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $9='card' THEN 'key' ELSE 'file' END)"
+        "INSERT INTO products(slug,name,category,price_cents,details,theme,cover,position,kind,icon) VALUES ($1,$2,$3,$4,$5,'azure',left($2,12),$6,$7,CASE WHEN $7='card' THEN 'key' ELSE 'file' END)"
     };
     let changed = sqlx::query(sql)
-        .bind(&f.slug)
+        .bind(&slug)
         .bind(field(&f.name, 100)?)
         .bind(&f.category)
         .bind(amount)
         .bind(field(&f.details, 4000)?)
-        .bind(&f.theme)
-        .bind(field(&f.cover, 12)?)
         .bind(f.position)
         .bind(&f.kind)
         .execute(&mut *tx)
@@ -156,22 +215,38 @@ async fn save(app: App, existing: Option<String>, f: ProductForm) -> Web {
         return Err(invalid("内容过长或问答格式不正确，请按每行 问题|回答 填写"));
     }
     sqlx::query("UPDATE products SET rich_text=$2,terms=$3,meta_title=$4,meta_description=$5,faq=$6 WHERE slug=$1")
-        .bind(&f.slug).bind(f.rich_text.trim()).bind(f.terms.trim()).bind(f.meta_title.trim()).bind(f.meta_description.trim()).bind(f.faq.trim()).execute(&mut *tx).await?;
+        .bind(&slug).bind(f.rich_text.trim()).bind(f.terms.trim()).bind(f.meta_title.trim()).bind(f.meta_description.trim()).bind(f.faq.trim()).execute(&mut *tx).await?;
+    if let Some(image) = cover {
+        crate::content::save_cover(&mut tx, &slug, image).await?;
+    } else if f.clear_cover {
+        sqlx::query("DELETE FROM covers WHERE slug=$1")
+            .bind(&slug)
+            .execute(&mut *tx)
+            .await?;
+    }
+    gallery::save(
+        &mut tx,
+        &slug,
+        f.gallery_order.as_deref(),
+        &f.gallery_base,
+        images.gallery,
+    )
+    .await?;
     audit(
         &mut tx,
-        if existing.is_some() {
+        if editing {
             "编辑商品"
         } else {
             "创建商品"
         },
-        &f.slug,
+        &slug,
     )
     .await?;
     tx.commit().await?;
-    Ok(if existing.is_some() {
+    Ok(if editing {
         Redirect::to("/admin/products")
     } else {
-        Redirect::to(&format!("/admin/stock/{}", f.slug))
+        Redirect::to(&format!("/admin/stock/{slug}"))
     }
     .into_response())
 }
@@ -226,31 +301,48 @@ pub async fn categories(State(app): State<App>) -> Web {
     }))
 }
 #[derive(Deserialize)]
-pub struct GroupForm {
+struct GroupForm {
     slug: String,
     name: String,
     summary: String,
     position: i32,
     create: bool,
+    #[serde(default)]
+    clear_icon: bool,
 }
-pub async fn save_category(State(app): State<App>, Form(f): Form<GroupForm>) -> Web {
-    if !valid_slug(&f.slug) || f.summary.chars().count() > 150 {
+
+pub async fn save_category(State(app): State<App>, req: Request) -> Web {
+    let (f, images) = image_form::<GroupForm>(req, "icon", Picture::CategoryIcon).await?;
+    let icon = images.main;
+    let slug = f.slug.as_str();
+    let name = field(&f.name, 50)?;
+    let GroupForm {
+        summary,
+        position,
+        create,
+        clear_icon: clear,
+        ..
+    } = f;
+    if clear && (create || icon.is_some()) {
+        return Err(invalid("请分别执行上传或移除图标"));
+    }
+    if !valid_slug(slug) || summary.chars().count() > 150 {
         return Err(invalid("分类标识或描述不正确"));
     }
-    if f.create && crate::catalog::SHORTCUTS.iter().any(|c| c.target == f.slug) {
+    if create && crate::catalog::SHORTCUTS.iter().any(|c| c.target == slug) {
         return Err(invalid("该标识已用于快捷分类"));
     }
     let mut tx = app.pool.begin().await?;
-    let sql = if f.create {
-        "INSERT INTO categories VALUES ($1,$2,$3,$4)"
+    let sql = if create {
+        "INSERT INTO categories(slug,name,summary,position) VALUES ($1,$2,$3,$4)"
     } else {
         "UPDATE categories SET name=$2,summary=$3,position=$4 WHERE slug=$1"
     };
     if sqlx::query(sql)
-        .bind(&f.slug)
-        .bind(field(&f.name, 50)?)
-        .bind(f.summary.trim())
-        .bind(f.position)
+        .bind(slug)
+        .bind(name)
+        .bind(summary.trim())
+        .bind(position)
         .execute(&mut *tx)
         .await?
         .rows_affected()
@@ -258,14 +350,30 @@ pub async fn save_category(State(app): State<App>, Form(f): Form<GroupForm>) -> 
     {
         return Err(MISSING);
     }
+    if let Some(png) = icon {
+        sqlx::query(
+            "INSERT INTO category_icons(slug,revision,content) VALUES ($1,$2,$3)
+             ON CONFLICT(slug) DO UPDATE SET revision=EXCLUDED.revision,content=EXCLUDED.content",
+        )
+        .bind(slug)
+        .bind(token())
+        .bind(png)
+        .execute(&mut *tx)
+        .await?;
+    } else if clear {
+        sqlx::query("DELETE FROM category_icons WHERE slug=$1")
+            .bind(slug)
+            .execute(&mut *tx)
+            .await?;
+    }
     audit(
         &mut tx,
-        if f.create {
+        if create {
             "新增分类"
         } else {
             "修改分类"
         },
-        &f.slug,
+        slug,
     )
     .await?;
     tx.commit().await?;

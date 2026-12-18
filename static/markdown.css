@@ -1,0 +1,19 @@
+.markdown-body {overflow-wrap:anywhere;line-height:1.85;color:#35465f;min-width:0;font-size:15px}
+.copy-body .markdown-body {margin-top:16px}
+.markdown-body :is(h1,h2,h3,h4,h5,h6) {color:#16243b;font-weight:700;line-height:1.5;margin:20px 0 10px;font-size:17px}
+.markdown-body h1 {font-size:22px}
+.markdown-body h2 {font-size:19px}
+.markdown-body :is(p,ul,ol,blockquote,pre,table) {margin:12px 0;font-size:15px;line-height:1.85;color:#455269}
+.markdown-body :is(ul,ol) {padding-left:1.6em}
+.markdown-body li+li {margin-top:4px}
+.markdown-body li>p {margin:4px 0}
+.markdown-body blockquote {background:#f6f8fc;border-left:3px solid #e8ad16;padding:10px 14px}
+.markdown-body hr {border:none;border-top:1px solid #dce5f0;margin:20px 0}
+.markdown-body table {display:block;border-collapse:collapse;overflow-x:auto;max-width:100%;width:fit-content}
+.markdown-body th,.markdown-body td {border:1px solid #dce4ef;padding:7px 13px;white-space:normal;min-width:5em;text-align:left;font-size:14px}
+.markdown-body th {font-weight:600;background:#f5f8fc}
+.markdown-body code {background:#f0f4f9;padding:2px 5px;border-radius:4px;font-size:.95em}
+.markdown-body pre {overflow:auto;padding:12px;background:#f0f4f9;border-radius:7px}
+.markdown-body img {display:block;max-width:100%;height:auto;margin:12px auto;border-radius:8px}
+.markdown-body>:first-child,.markdown-body blockquote>:first-child {margin-top:0}
+.markdown-body>:last-child,.markdown-body blockquote>:last-child {margin-bottom:0}

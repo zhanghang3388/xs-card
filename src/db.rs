@@ -310,12 +310,17 @@ pub struct Category {
     pub name: String,
     pub summary: String,
     pub position: i32,
+    pub icon_url: Option<String>,
 }
 impl App {
     pub async fn groups(&self) -> sqlx::Result<Vec<Category>> {
-        sqlx::query_as("SELECT * FROM categories ORDER BY position,slug")
-            .fetch_all(&self.pool)
-            .await
+        sqlx::query_as(
+            "SELECT c.*, '/category-icons/' || c.slug || '/' || i.revision AS icon_url
+             FROM categories c LEFT JOIN category_icons i USING (slug)
+             ORDER BY c.position, c.slug",
+        )
+        .fetch_all(&self.pool)
+        .await
     }
     pub async fn products(&self, all: bool) -> sqlx::Result<Vec<Product>> {
         sqlx::query_as(

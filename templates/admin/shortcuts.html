@@ -26,6 +26,13 @@
         <span>{{link.category}}</span>
       </label>
       <input name="title.{{link.target}}" aria-label="{{link.category}}入口名称" maxlength="16" placeholder="{{link.category}}" value="{{link.title}}">
+      {% if let Some(url) = link.icon_url %}
+      <div class="shortcut-icon">
+        <img src="{{url}}" alt="" width="32" height="32">
+        <a href="/admin/categories#category-{{link.target}}">更换图标</a>
+        <input type="hidden" name="icon.{{link.target}}" value="{{link.icon}}">
+      </div>
+      {% else %}
       <label class="shortcut-icon">
         <svg aria-hidden="true"><use href="/static/images/icons.svg#{{link.icon}}"/></svg>
         <select name="icon.{{link.target}}" aria-label="{{link.category}}图标">
@@ -34,6 +41,7 @@
           {% endfor %}
         </select>
       </label>
+      {% endif %}
       <input type="number" name="position.{{link.target}}" aria-label="{{link.category}}顺序" value="{{link.position}}" min="-2147483648" max="2147483647" required>
     </div>
     {% endfor %}

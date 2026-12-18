@@ -7,12 +7,12 @@
     toggle: row.querySelector("input[type=checkbox]"),
     title: row.querySelector("input[maxlength]"),
     icon: row.querySelector("select"),
-    svg: row.querySelector("svg"),
+    graphic: row.querySelector(".shortcut-icon svg, .shortcut-icon img"),
     position: row.querySelector("input[type=number]")
   }));
   function render() {
     for (const row of rows) {
-      row.svg.querySelector("use").setAttribute("href", "/static/images/icons.svg#" + row.icon.value);
+      if (row.icon) row.graphic.querySelector("use").setAttribute("href", "/static/images/icons.svg#" + row.icon.value);
     }
     const active = rows.filter(row => row.toggle.checked).sort((a, b) =>
       Number(a.position.value) - Number(b.position.value) || (a.target < b.target ? -1 : 1)
@@ -25,8 +25,8 @@
       const card = document.createElement("div");
       card.className = "shortcut";
       card.style.setProperty("--index", index + 1);
-      const icon = document.createElement("span");
-      icon.append(row.svg.cloneNode(true));
+      const icon = row.icon ? document.createElement("span") : row.graphic.cloneNode(true);
+      if (row.icon) icon.append(row.graphic.cloneNode(true));
       const title = document.createElement("b");
       title.textContent = row.title.value.trim() || row.title.placeholder;
       card.title = title.textContent;

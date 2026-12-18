@@ -128,12 +128,12 @@ async fn post(site: &Router, path: &str, cookie: &str, form: &str) -> Response {
     )
     .await
 }
-async fn upload(site: &Router, admin: &str, bytes: &[u8]) -> Response {
+async fn upload(site: &Router, admin: &str, file: &str, bytes: &[u8]) -> Response {
     let start = "--xsboundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"样例文件 01.zip\"\r\nContent-Type: application/zip\r\n\r\n";
     let content = [start.as_bytes(), bytes, b"\r\n--xsboundary--\r\n"].concat();
     send(
         site,
-        request("/admin/stock/test-file/file", admin)
+        request(&format!("/admin/stock/{file}/file"), admin)
             .method("POST")
             .header(header::ORIGIN, ORIGIN)
             .header(
@@ -253,49 +253,26 @@ async fn exercise_store(pool: PgPool) -> Result<(), db::Error> {
     let login = post(&site, "/admin/login", "", LOGIN).await;
     assert_eq!(location(&login), "/admin");
     let admin = session(&login);
+    let icon_url = check_icon(&site, &admin).await;
+    let card = create_product(&app, &site, &admin, "card").await;
+    let file = create_product(&app, &site, &admin, "file").await;
+    assert_ne!(card, file);
+    check_gallery(&app, &site, &admin, &card).await;
+    check_cards(&site, &admin, &card, &file).await;
+    check_files(&site, &admin, &file).await;
+    assert!(text(&site, "/", "").await.contains(&icon_url));
+    let clear = "slug=fixtures&name=Fixtures&summary=test&position=1&create=false&clear_icon=true";
     assert_eq!(
-        post(
-            &site,
-            "/admin/categories",
-            &admin,
-            "slug=fixtures&name=Fixtures&summary=test&position=1&create=true"
-        )
-        .await
-        .status(),
-        303
-    );
-    for kind in ["card", "file"] {
-        let form = format!(
-            "slug=test-{kind}&name=Fixture-{kind}&kind={kind}&category=fixtures&price=12.34&cover=test&details=details&theme=azure&position=1"
-        );
-        assert_eq!(
-            location(&post(&site, "/admin/products/new", &admin, &form).await),
-            format!("/admin/stock/test-{kind}")
-        );
-        assert_eq!(
-            get_page(&site, &format!("/products/test-{kind}"), "")
-                .await
-                .status(),
-            404
-        );
-        assert_eq!(
-            post(
-                &site,
-                &format!("/admin/products/test-{kind}/publish"),
-                &admin,
-                "published=true"
-            )
+        post(&site, "/admin/categories", &admin, clear)
             .await
             .status(),
-            400
-        );
-    }
-    check_cards(&site, &admin).await;
-    check_files(&site, &admin).await;
+        303
+    );
+    assert_eq!(get_page(&site, &icon_url, "").await.status(), 404);
     check_shortcuts(&site, &admin).await;
     check_operations(&app, &site, &admin).await?;
     check_growth(&app, &site, &admin).await?;
-    check_payments(&app, &admin).await?;
+    check_payments(&app, &admin, &card).await?;
     assert!(
         !text(&site, "/admin/log", &admin)
             .await
@@ -384,8 +361,236 @@ async fn check_shortcuts(site: &Router, admin: &str) {
     assert!(!text(site, "/", "").await.contains("class=\"shortcuts\""));
 }
 
-async fn check_cards(site: &Router, admin: &str) {
-    let stock = "/admin/stock/test-card";
+fn transparent_png(width: u32) -> Vec<u8> {
+    let image = image::RgbaImage::from_pixel(width, 64, image::Rgba([32, 96, 160, 100]));
+    let mut out = std::io::Cursor::new(Vec::new());
+    image.write_to(&mut out, image::ImageFormat::Png).unwrap();
+    out.into_inner()
+}
+
+async fn post_image(
+    site: &Router,
+    path: &str,
+    admin: &str,
+    fields: &str,
+    key: &str,
+    image: &[u8],
+) -> Response {
+    post_images(site, path, admin, fields, &[(key, image)]).await
+}
+
+async fn post_images(
+    site: &Router,
+    path: &str,
+    admin: &str,
+    fields: &str,
+    images: &[(&str, &[u8])],
+) -> Response {
+    let mut body = Vec::new();
+    for (name, value) in serde_urlencoded::from_str::<Vec<(String, String)>>(fields).unwrap() {
+        body.extend_from_slice(
+            format!("--part\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n")
+                .as_bytes(),
+        );
+    }
+    for (key, image) in images {
+        body.extend_from_slice(format!("--part\r\nContent-Disposition: form-data; name=\"{key}\"; filename=\"test.png\"\r\nContent-Type: image/png\r\n\r\n").as_bytes());
+        body.extend_from_slice(image);
+        body.extend_from_slice(b"\r\n");
+    }
+    body.extend_from_slice(b"--part--\r\n");
+    send(
+        site,
+        request(path, admin)
+            .method("POST")
+            .header(header::ORIGIN, ORIGIN)
+            .header(header::CONTENT_TYPE, "multipart/form-data; boundary=part")
+            .body(Body::from(body))
+            .unwrap(),
+    )
+    .await
+}
+
+async fn check_icon(site: &Router, admin: &str) -> String {
+    let path = "/admin/categories";
+    let fields = "slug=fixtures&name=Fixtures&summary=test&position=1&create=true";
+    let png = transparent_png(256);
+    let response = post_image(site, path, admin, fields, "icon", &png).await;
+    assert_eq!(location(&response), path);
+    let url = |html: String| {
+        let (_, tail) = html.split_once("src=\"/category-icons/fixtures/").unwrap();
+        format!(
+            "/category-icons/fixtures/{}",
+            tail.split('"').next().unwrap()
+        )
+    };
+    let original = url(text(site, path, admin).await);
+    let response = get_page(site, &original, "").await;
+    assert_eq!(response.headers()[header::CONTENT_TYPE], "image/png");
+    let icon = image::load_from_memory(&bytes(response).await)
+        .unwrap()
+        .to_rgba8();
+    assert_eq!(icon.dimensions(), (128, 32));
+    assert_eq!(icon.get_pixel(0, 0)[3], 100);
+    let edit = fields.replace("create=true", "create=false");
+    for bad in [
+        b"not a PNG".to_vec(),
+        transparent_png(2049),
+        vec![0; 1024 * 1024 + 1],
+    ] {
+        assert_eq!(
+            post_image(
+                site,
+                path,
+                admin,
+                &edit.replace("Fixtures", "Invalid"),
+                "icon",
+                &bad
+            )
+            .await
+            .status(),
+            400
+        );
+    }
+    assert_eq!(url(text(site, path, admin).await), original);
+    assert!(!text(site, path, admin).await.contains("Invalid"));
+    assert_eq!(
+        post_image(site, path, admin, &edit, "icon", &transparent_png(32))
+            .await
+            .status(),
+        303
+    );
+    let updated = url(text(site, path, admin).await);
+    assert_ne!(original, updated);
+    assert_eq!(get_page(site, &original, "").await.status(), 404);
+    assert!(text(site, "/admin/design", admin).await.contains(&updated));
+    assert!(
+        text(site, "/categories/fixtures", "")
+            .await
+            .contains(&updated)
+    );
+    updated
+}
+
+async fn create_product(app: &App, site: &Router, admin: &str, kind: &str) -> String {
+    let path = "/admin/products/new";
+    let html = text(site, path, admin).await;
+    assert!(!html.contains("name=\"slug\"") && !html.contains("封面配色"));
+    assert!(html.contains("name=\"photo\""));
+    let fields = format!(
+        "name=Fixture-{kind}&kind={kind}&category=fixtures&price=12.34&details=details&position=1"
+    );
+    let response = if kind == "card" {
+        assert_eq!(
+            post_image(site, path, admin, &fields, "photo", b"invalid")
+                .await
+                .status(),
+            400
+        );
+        post_image(site, path, admin, &fields, "photo", &transparent_png(64)).await
+    } else {
+        post(site, path, admin, &fields).await
+    };
+    let target = location(&response);
+    let slug = target.strip_prefix("/admin/stock/").unwrap();
+    assert!(slug.starts_with("p-"));
+    let item = app.product(slug).await.unwrap().unwrap();
+    assert_eq!(item.name, format!("Fixture-{kind}"));
+    assert_eq!(item.revision.is_empty(), kind == "file");
+    if kind == "card" {
+        let preview = get_page(site, &format!("/admin/products/{slug}/cover"), admin).await;
+        assert_eq!(preview.headers()[header::CONTENT_TYPE], "image/png");
+        let cover = image::load_from_memory(&bytes(preview).await)
+            .unwrap()
+            .to_rgba8();
+        assert_eq!(cover.get_pixel(0, 0)[3], 100);
+        assert_eq!(
+            get_page(site, &format!("/covers/{slug}/{}", item.revision), "")
+                .await
+                .status(),
+            404
+        );
+    }
+    assert_eq!(
+        get_page(site, &format!("/products/{slug}"), "")
+            .await
+            .status(),
+        404
+    );
+    assert_eq!(
+        post(
+            site,
+            &format!("/admin/products/{slug}/publish"),
+            admin,
+            "published=true"
+        )
+        .await
+        .status(),
+        400
+    );
+    slug.to_owned()
+}
+
+async fn check_gallery(app: &App, site: &Router, admin: &str, slug: &str) {
+    let path = format!("/admin/products/{slug}");
+    let fields = "name=Fixture-card&kind=card&category=fixtures&price=12.34&details=details&position=1&rich_text=![示例](图2)";
+    let original = app.product(slug).await.unwrap().unwrap().revision;
+    let image = transparent_png(640);
+    let files = [("gallery", image.as_slice()), ("gallery", image.as_slice())];
+    let create = format!("{fields}&gallery_order=1,2");
+    assert_eq!(
+        post_images(site, &path, admin, &create, &files)
+            .await
+            .status(),
+        303
+    );
+    let images = gallery::list(app, slug).await.unwrap();
+    assert_eq!(images.len(), 2);
+    let (a, b) = (&images[0].revision, &images[1].revision);
+    let url = format!("/product-images/{b}");
+    assert_eq!(get_page(site, &url, "").await.status(), 404);
+    assert_eq!(
+        get_page(site, &format!("{url}/thumb"), "").await.status(),
+        404
+    );
+    assert_eq!(
+        get_page(site, &format!("/admin{url}"), "").await.status(),
+        303
+    );
+    assert_eq!(
+        get_page(site, &format!("/admin{url}"), admin)
+            .await
+            .status(),
+        200
+    );
+    let reorder = format!("{fields}&gallery_order=2,1&gallery_base={a},{b}");
+    assert_eq!(post(site, &path, admin, &reorder).await.status(), 303);
+    assert_eq!(gallery::list(app, slug).await.unwrap()[0].revision, *b);
+    // Reject stale edits and invalid batches without committing the other fields.
+    let stale = reorder.replace("Fixture-card", "Unexpected");
+    assert_eq!(post(site, &path, admin, &stale).await.status(), 400);
+    let bad = [
+        ("gallery", image.as_slice()),
+        ("gallery", b"bad".as_slice()),
+    ];
+    assert_eq!(
+        post_images(site, &path, admin, fields, &bad).await.status(),
+        400
+    );
+    let keep = format!("{fields}&gallery_order=2&gallery_base={b},{a}");
+    assert_eq!(post(site, &path, admin, &keep).await.status(), 303);
+    assert_eq!(gallery::list(app, slug).await.unwrap().len(), 1);
+    assert_eq!(app.product(slug).await.unwrap().unwrap().revision, original);
+    assert_eq!(
+        get_page(site, &format!("/admin/product-images/{a}"), admin)
+            .await
+            .status(),
+        404
+    );
+}
+
+async fn check_cards(site: &Router, admin: &str, card: &str, file: &str) {
+    let stock = &format!("/admin/stock/{card}");
     let import = post(
         site,
         stock,
@@ -397,7 +602,7 @@ async fn check_cards(site: &Router, admin: &str) {
     assert_eq!(
         post(
             site,
-            "/admin/products/test-card/publish",
+            &format!("/admin/products/{card}/publish"),
             admin,
             "published=true"
         )
@@ -411,12 +616,29 @@ async fn check_cards(site: &Router, admin: &str) {
             .contains("Fixture-card")
     );
     let xml = text(site, "/sitemap.xml", "").await;
-    assert!(xml.contains("http://127.0.0.1:3080/products/test-card"));
+    assert!(xml.contains(&format!("http://127.0.0.1:3080/products/{card}")));
+    let detail = text(site, &format!("/products/{card}"), "").await;
+    let url = detail
+        .split_once("src=\"/product-images/")
+        .unwrap()
+        .1
+        .split('"')
+        .next()
+        .unwrap();
+    let photo = format!("/product-images/{}", url.trim_end_matches("/thumb"));
+    assert!(detail.contains(&format!("<img src=\"{photo}\" alt=\"示例\"")));
+    let thumb = bytes(get_page(site, &format!("{photo}/thumb"), "").await).await;
+    assert_eq!(image::load_from_memory(&thumb).unwrap().width(), 180);
     assert!(xml.contains("/categories/fixtures"));
-    for private in ["/orders", "/admin", "/purchase", "/products/test-file"] {
+    for private in [
+        "/orders",
+        "/admin",
+        "/purchase",
+        &format!("/products/{file}"),
+    ] {
         assert!(!xml.contains(private));
     }
-    let buy = "/products/test-card/purchase";
+    let buy = &format!("/products/{card}/purchase");
     let (a, b) = tokio::join!(post(site, buy, "", ""), post(site, buy, "", ""));
     let (order, other) = if a.status() == 303 { (a, b) } else { (b, a) };
     assert_eq!(other.status(), 409);
@@ -446,9 +668,9 @@ async fn check_cards(site: &Router, admin: &str) {
         tokio::join!(post(site, &pay, &owner, ""), post(site, &pay, &owner, ""));
     assert_eq!(location(&first), path);
     assert_eq!(location(&duplicate), path);
-    let edit = "slug=test-card&name=Renamed&kind=card&category=fixtures&price=99&cover=test&details=updated&theme=azure&position=1";
+    let edit = "name=Renamed&kind=card&category=fixtures&price=99&details=updated&position=1";
     assert_eq!(
-        post(site, "/admin/products/test-card", admin, edit)
+        post(site, &format!("/admin/products/{card}"), admin, edit)
             .await
             .status(),
         303
@@ -456,7 +678,7 @@ async fn check_cards(site: &Router, admin: &str) {
     assert_eq!(
         post(
             site,
-            "/admin/products/test-card/publish",
+            &format!("/admin/products/{card}/publish"),
             admin,
             "published=false"
         )
@@ -465,14 +687,17 @@ async fn check_cards(site: &Router, admin: &str) {
         303
     );
     assert_eq!(
-        get_page(site, "/products/test-card", "").await.status(),
+        get_page(site, &format!("/products/{card}"), "")
+            .await
+            .status(),
         404
     );
     assert!(
         !text(site, "/sitemap.xml", "")
             .await
-            .contains("/products/test-card")
+            .contains(&format!("/products/{card}"))
     );
+    assert_eq!(get_page(site, &photo, "").await.status(), 404);
     let details = get_page(site, &path, &owner).await;
     assert_eq!(
         details.headers()[header::CACHE_CONTROL],
@@ -493,15 +718,15 @@ async fn check_cards(site: &Router, admin: &str) {
     );
 }
 
-async fn check_files(site: &Router, admin: &str) {
+async fn check_files(site: &Router, admin: &str, file: &str) {
     let first = archive(b'a');
     let second = archive(b'b');
-    assert_eq!(upload(site, admin, b"not a zip").await.status(), 400);
-    assert_eq!(upload(site, admin, &first).await.status(), 303);
+    assert_eq!(upload(site, admin, file, b"not a zip").await.status(), 400);
+    assert_eq!(upload(site, admin, file, &first).await.status(), 303);
     assert_eq!(
         post(
             site,
-            "/admin/products/test-file/publish",
+            &format!("/admin/products/{file}/publish"),
             admin,
             "published=true"
         )
@@ -509,9 +734,9 @@ async fn check_files(site: &Router, admin: &str) {
         .status(),
         303
     );
-    let old = post(site, "/products/test-file/purchase", "", "").await;
-    assert_eq!(upload(site, admin, &second).await.status(), 303);
-    let new = post(site, "/products/test-file/purchase", "", "").await;
+    let old = post(site, &format!("/products/{file}/purchase"), "", "").await;
+    assert_eq!(upload(site, admin, file, &second).await.status(), 303);
+    let new = post(site, &format!("/products/{file}/purchase"), "", "").await;
     let url = format!("{}/download", location(&old));
     assert_eq!(get_page(site, &url, &session(&old)).await.status(), 404);
     for (path, owner) in [
@@ -607,7 +832,7 @@ fn signed_notice(
     keys.sign(&mut fields).unwrap();
     serde_urlencoded::to_string(fields).unwrap()
 }
-async fn check_payments(dev: &App, admin: &str) -> Result<(), db::Error> {
+async fn check_payments(dev: &App, admin: &str, card: &str) -> Result<(), db::Error> {
     let (merchant, platform) = tokio::task::spawn_blocking(payment_keys).await?;
     let app = App {
         demo: false,
@@ -637,15 +862,20 @@ async fn check_payments(dev: &App, admin: &str) -> Result<(), db::Error> {
             && homepage.contains("Service")
     );
     assert_eq!(
-        post(&site, "/admin/stock/test-card", admin, "codes=RSA-TEST-KEY")
-            .await
-            .status(),
+        post(
+            &site,
+            &format!("/admin/stock/{card}"),
+            admin,
+            "codes=RSA-TEST-KEY"
+        )
+        .await
+        .status(),
         303
     );
     assert_eq!(
         post(
             &site,
-            "/admin/products/test-card/publish",
+            &format!("/admin/products/{card}/publish"),
             admin,
             "published=true"
         )
@@ -653,7 +883,7 @@ async fn check_payments(dev: &App, admin: &str) -> Result<(), db::Error> {
         .status(),
         303
     );
-    let buy = "/products/test-card/purchase";
+    let buy = &format!("/products/{card}/purchase");
     assert_eq!(post(&site, buy, "", "").await.status(), 403);
     let first = public_request(&site, "POST", buy, "").await;
     let owner = session(&first);
@@ -701,13 +931,13 @@ async fn check_payments(dev: &App, admin: &str) -> Result<(), db::Error> {
     ] {
         assert_eq!(post(&site, notify, "", &invalid).await.status(), 400);
     }
-    assert_eq!(app.product("test-card").await?.unwrap().stock, Some(0));
+    assert_eq!(app.product(card).await?.unwrap().stock, Some(0));
     sqlx::query("UPDATE checkouts SET expires_at=now()-interval '1 minute' WHERE number=$1")
         .bind(number)
         .execute(&app.pool)
         .await?;
     checkout::expire(&app).await.unwrap();
-    assert_eq!(app.product("test-card").await?.unwrap().stock, Some(1));
+    assert_eq!(app.product(card).await?.unwrap().stock, Some(1));
     let other = public_request(&site, "POST", buy, "").await;
     let second_path = location(&other);
     let second = second_path.trim_start_matches("/orders/");
@@ -748,9 +978,14 @@ async fn check_payments(dev: &App, admin: &str) -> Result<(), db::Error> {
         200
     );
     assert_eq!(
-        post(&site, "/admin/stock/test-card", admin, "codes=RESTOCKED")
-            .await
-            .status(),
+        post(
+            &site,
+            &format!("/admin/stock/{card}"),
+            admin,
+            "codes=RESTOCKED"
+        )
+        .await
+        .status(),
         303
     );
     checkout::recover(&app).await.unwrap();
@@ -770,6 +1005,18 @@ async fn check_payments(dev: &App, admin: &str) -> Result<(), db::Error> {
             .contains("¥198.00")
     );
     Ok(())
+}
+
+#[test]
+fn markdown_only_embeds_selected_product_images() {
+    let html = content::markdown(
+        "![说明](图2) ![无效](图9) ![外链](https://bad.invalid/) <img src=x>\n\n|a|b|\n|---|---|\n|1|2|\n\n~~旧~~",
+        |n| (n == 2).then(|| "/product-images/verified".into()),
+    );
+    assert_eq!(html.matches("<img").count(), 1);
+    assert!(html.contains("src=\"/product-images/verified\"") && html.contains("alt=\"说明\""));
+    assert!(!html.contains("bad.invalid"));
+    assert!(html.contains("<table>") && html.contains("<del>旧</del>"));
 }
 
 #[test]

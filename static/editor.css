@@ -1,0 +1,71 @@
+/* Additional product images */
+.product-gallery,.md-field {min-width:0}
+.gallery-heading,.gallery-heading label {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gallery-heading>span,.gallery-count,.gallery-add span {font-size:12px;color:var(--muted);font-weight:400}
+.gallery-count {background:#f0f3f8;border-radius:4px;padding:0 6px}
+.gallery-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:12px;margin-top:10px;border-radius:9px}
+.gallery-add,.gallery-card {position:relative;min-width:0;overflow:hidden;border-radius:9px}
+.gallery-add {background:#f7faff;cursor:pointer;min-height:128px;border:1px dashed #b6c8de;align-content:center;justify-items:center;gap:4px;color:var(--blue)}
+.gallery-add:hover,.gallery-add:focus-within {border-color:var(--blue);background:#eff6ff}
+.gallery-add svg {width:24px;height:24px}
+.gallery-add input {position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.gallery-add[hidden] {display:none}
+.gallery-card {cursor:grab;border:1px solid #dfe5ef;background:white;display:flex;flex-direction:column;justify-content:space-between}
+.gallery-card img {width:100%;height:100px;object-fit:contain;display:block;background:#f7f9fc}
+.gallery-card>span {position:absolute;top:6px;left:6px;padding:2px 6px;border-radius:5px;font:12px/1.5 sans-serif;background:#101b30c2;color:white}
+.gallery-card button {min-height:30px;background:transparent;color:var(--blue);border:0;padding:0;font-size:13px;line-height:1.3}
+.gallery-card>div {display:flex;align-items:center;justify-content:space-between;gap:2px;padding:3px;border-top:1px solid var(--line);font-size:12px}
+.gallery-card>div button {flex:1}
+.gallery-card>div button:not(:nth-child(2)) {font:20px/1 Arial}
+.gallery-card>div button:hover {background:#eff4fa}
+.gallery-card .gallery-remove {position:absolute;top:5px;right:5px;min-height:25px;width:25px;border-radius:50%;font:19px/1 Arial;background:#101b30c2;color:white}
+.gallery-card .gallery-remove:hover {background:#b33123}
+.drag-over {outline:2px dashed #326ec2;outline-offset:3px}
+.product-gallery p {font-size:12px}
+.image-picker {border:0;border-radius:14px;padding:20px;width:min(90vw,570px);max-height:85dvh;color:var(--ink)}
+.image-picker::backdrop {background:#0e1e3966}
+.image-picker .text {font:25px/1 Arial}
+.image-choices {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0}
+.image-choices button {display:grid;gap:6px;grid-template-columns:minmax(0,1fr);padding:6px;font-size:13px;font-weight:400}
+.image-choices button:hover {border-color:var(--blue)}
+.image-choices img {width:100%;height:88px;object-fit:contain}
+@media(max-width:600px){
+  .gallery-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .gallery-heading {gap:4px 10px}
+  .gallery-card .gallery-remove {min-height:28px;width:28px}
+}
+
+/* Markdown editor */
+.md-field>label {margin-bottom:8px}
+.md-editor {display:flex;flex-direction:column;overflow:hidden;border-radius:9px;border:1px solid #d6dee9;background:white}
+.md-editor:focus-within {border-color:#799aca;box-shadow:0 0 0 3px #538ee81c}
+.md-editor [hidden] {display:none}
+.md-bar,.md-tools,.md-modes,.md-bottom {display:flex;align-items:center}
+.md-bar {background:#f7f9fc;gap:6px 12px;padding:9px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.md-tools {flex-wrap:wrap;gap:2px}
+.md-modes {margin-left:auto;gap:2px}
+.md-editor button {min-height:31px;border:0;border-radius:5px;background:transparent;font-size:13px;color:#34425a;font-weight:500;gap:5px;padding:4px 8px}
+.md-editor button:is(:hover,:focus-visible),.md-editor .md-image {background:#e8f0fd;color:#194e9a}
+.md-editor button[aria-pressed=true] {background:#203655;color:white}
+.md-editor button b,.md-editor button i,.md-editor button s {font: bold 15px/1 Arial}
+.md-editor button i {font-family:Georgia,serif;font-style:italic}
+.md-editor button svg {width:16px;height:16px}
+.md-panes {display:flex;min-height:0;height:340px}
+.md-panes>* {flex:1;min-width:0;width:50%;height:100%;overflow:auto;padding:17px 19px}
+.md-panes textarea {font:14px/1.9 Consolas,'Microsoft YaHei',monospace;resize:none;border:none;outline:none;border-radius:0;color:#253652}
+.md-panes .md-preview {font-size:15px;outline-offset:-3px}
+.md-editor[data-mode=split] .md-preview {border-left:1px solid var(--line)}
+.md-preview:empty::before {content:"排版效果将在这里实时显示";font-size:14px;color:#8896ab}
+.md-bottom {padding:7px 14px;gap:12px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.md-status {color:#b4392b;flex:1}
+.md-editor.expanded {position:fixed;inset:0;z-index:10;border-radius:0;border:0}
+.md-editor.expanded .md-panes {flex:1}
+body:has(.md-editor.expanded) {overflow:hidden}
+@media(max-width:760px){
+  .md-modes [data-mode=split] {display:none}
+  .md-editor button {font-size:12px;min-height:32px;padding:4px 6px}
+  .md-bar {padding:6px;gap:4px}
+  .md-panes>* {padding:12px}
+  .md-modes {width:100%;margin-left:0;border-top:1px solid var(--line);padding-top:5px}
+  .md-modes button:last-child {margin-left:auto}
+}

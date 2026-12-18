@@ -3,7 +3,8 @@
   <nav class="shortcuts" aria-label="商品分类" style="--count:{{ shortcuts.len() }}">
     {% for link in shortcuts %}
     <a class="shortcut" href="/categories/{{ link.target }}" title="{{ link.name() }}" style="--index:{{loop.index}}">
-      <span><svg aria-hidden="true"><use href="/static/images/icons.svg#{{ link.icon }}"/></svg></span>
+      {% if let Some(url) = link.icon_url %}<img src="{{url}}" alt="">
+      {% else %}<span><svg aria-hidden="true"><use href="/static/images/icons.svg#{{ link.icon }}"/></svg></span>{% endif %}
       <b>{{ link.name() }}</b>
     </a>
     {% endfor %}

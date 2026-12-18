@@ -27,6 +27,14 @@ pub(crate) mod twofactor;
 pub fn routes(app: App) -> Router<App> {
     Router::new()
         .route("/admin", get(dashboard))
+        .route(
+            "/admin/markdown/preview",
+            post(crate::content::markdown_preview),
+        )
+        .route(
+            "/admin/product-images/{revision}",
+            get(crate::gallery::preview),
+        )
         .route("/admin/guides", get(guides::list))
         .route("/admin/guides/{slug}", get(guides::edit).post(guides::save))
         .route("/admin/design", get(design::list).post(design::save))
@@ -52,11 +60,15 @@ pub fn routes(app: App) -> Router<App> {
         .route("/admin/products", get(manage::list))
         .route(
             "/admin/products/new",
-            get(manage::new_product).post(manage::create),
+            get(manage::new_product)
+                .post(manage::create)
+                .layer(DefaultBodyLimit::max(crate::gallery::FORM_LIMIT)),
         )
         .route(
             "/admin/products/{slug}",
-            get(manage::edit).post(manage::update),
+            get(manage::edit)
+                .post(manage::update)
+                .layer(DefaultBodyLimit::max(crate::gallery::FORM_LIMIT)),
         )
         .route("/admin/products/{slug}/publish", post(manage::publish))
         .route(

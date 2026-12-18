@@ -1,12 +1,33 @@
 {% extends "base.html" %}
 {% block title %}{{ item.title() }}{% endblock %}
 {% block description %}{{ item.description() }}{% endblock %}
-{% block metadata %}<link rel="canonical" href="{{canonical}}"><script type="application/ld+json">{{structured|safe}}</script>{% endblock %}
+{% block metadata %}<link rel="canonical" href="{{canonical}}"><script type="application/ld+json">{{structured|safe}}</script>
+<link rel="stylesheet" href="/static/markdown.css">
+{% if !images.is_empty() %}<link rel="stylesheet" href="/static/gallery.css"><script defer src="/static/gallery.js"></script>{% endif %}
+{% endblock %}
 {% block main %}
 <div class="wrap inner">
   <p class="trail"><a href="/">首页</a> / <a href="/#{{ item.category }}">{{ item.category_name }}</a> / {{ item.name }}</p>
   <article class="detail panel">
-    {% include "cover.html" %}
+    {% if images.is_empty() %}{% include "cover.html" %}{% else %}
+    <div class="product-photos">
+      <a class="photo-main cover custom-cover" aria-label="放大查看商品图片" href="{% if !item.revision.is_empty() %}/covers/{{item.slug}}/{{item.revision}}{% else %}/product-images/{{images[0].revision}}{% endif %}">
+        <img src="{% if !item.revision.is_empty() %}/covers/{{item.slug}}/{{item.revision}}{% else %}/product-images/{{images[0].revision}}{% endif %}" alt="{{item.name}}">
+        <span class="photo-count" hidden></span>
+      </a>
+      <div class="photo-strip" aria-label="商品图片">
+        {% if !item.revision.is_empty() %}<a href="/covers/{{item.slug}}/{{item.revision}}" aria-label="商品封面"><img src="/covers/{{item.slug}}/{{item.revision}}" alt=""></a>{% endif %}
+        {% for image in images %}<a href="/product-images/{{image.revision}}" aria-label="商品展示图 {{loop.index}}"><img src="/product-images/{{image.revision}}/thumb" alt=""></a>{% endfor %}
+      </div>
+      <dialog class="photo-zoom" aria-label="商品大图">
+        <img alt="{{item.name}}">
+        <button type="button" class="photo-close" aria-label="关闭">×</button>
+        <button type="button" class="photo-prev" aria-label="上一张">‹</button>
+        <button type="button" class="photo-next" aria-label="下一张">›</button>
+        <span class="photo-count" aria-live="polite"></span>
+      </dialog>
+    </div>
+    {% endif %}
     <div>
       <h1>{{ item.name }}</h1>
       <div class="price-row"><strong>¥{{ item.price() }}{% if item.sale_cents>0 %} <del>¥{{item.original()}}</del>{% endif %}</strong><span>{% if let Some(n) = item.stock %}库存 {{ n }} · 卡密发货{% else %}数字文件 · 在线下载{% endif %}</span></div>
@@ -26,7 +47,7 @@
       {% if shop.mode=="demo" %}<small>本地演示，下单后可模拟付款领取{% if item.stock.is_some() %}示例卡密{% else %}样例文件{% endif %}，不扣款。</small>{% endif %}
     </div>
   </article>
-  {% if !rich.is_empty() %}<section class="panel copy-body"><h2>商品详情</h2>{{rich|safe}}</section>{% endif %}
+  {% if !rich.is_empty() %}<section class="panel copy-body"><h2>商品详情</h2><div class="markdown-body">{{rich|safe}}</div></section>{% endif %}
   {% if !item.faq.is_empty() %}<section class="panel copy-body"><h2>常见问答</h2>{% for (q,a) in item.questions() %}<h3>{{q}}</h3><p>{{a}}</p>{% endfor %}</section>{% endif %}
   {% if !related.is_empty() %}<section class="panel copy-body"><h2>相关教程</h2>{% for g in related %}<a class="guide-link" href="/guides/{{g.slug}}">{{g.title}} →</a>{% endfor %}</section>{% endif %}
 </div>

@@ -2,6 +2,7 @@ mod admin;
 mod checkout;
 mod content;
 mod epay;
+mod gallery;
 mod shop;
 mod storage;
 use shop::Shop;
@@ -54,7 +55,13 @@ fn router(app: App) -> Router {
     Router::new()
         .route("/", get(home))
         .route("/categories/{key}", get(category))
+        .route(
+            "/category-icons/{slug}/{revision}",
+            get(content::category_icon),
+        )
         .route("/products/{slug}", get(product))
+        .route("/product-images/{revision}", get(gallery::photo))
+        .route("/product-images/{revision}/thumb", get(gallery::thumb))
         .route("/guides", get(admin::guides::index))
         .route("/guides/{slug}", get(admin::guides::read))
         .route("/banners/{id}/{revision}", get(admin::design::photo))
@@ -152,6 +159,7 @@ impl From<sqlx::Error> for Problem {
 struct Section {
     slug: String,
     name: String,
+    icon_url: Option<String>,
     summary: String,
     items: Vec<Product>,
 }
@@ -179,6 +187,7 @@ async fn home(State(app): State<App>) -> Web {
             (!items.is_empty()).then_some(Section {
                 slug: c.slug,
                 name: c.name,
+                icon_url: c.icon_url,
                 summary: c.summary,
                 items,
             })
@@ -207,16 +216,13 @@ async fn home(State(app): State<App>) -> Web {
 struct Category {
     shop: Shop,
     name: String,
+    icon_url: Option<String>,
     items: Vec<Product>,
     shortcuts: Vec<CategoryShortcut>,
 }
 async fn category(State(app): State<App>, Path(key): Path<String>) -> Web {
     let shortcuts = app.shortcuts(&app.groups().await?).await?;
-    let name = shortcuts
-        .iter()
-        .find(|c| c.target == key)
-        .map(|c| c.category.clone())
-        .ok_or(MISSING)?;
+    let group = shortcuts.iter().find(|c| c.target == key).ok_or(MISSING)?;
     let items = app
         .products(false)
         .await?
@@ -228,7 +234,8 @@ async fn category(State(app): State<App>, Path(key): Path<String>) -> Web {
         .collect();
     Ok(page(Category {
         shop: app.shop().await?,
-        name,
+        name: group.category.clone(),
+        icon_url: group.icon_url.clone(),
         items,
         shortcuts: shortcuts.into_iter().filter(|link| link.enabled).collect(),
     }))
@@ -236,6 +243,7 @@ async fn category(State(app): State<App>, Path(key): Path<String>) -> Web {
 #[derive(Template)]
 #[template(path = "product.html")]
 struct Details {
+    images: Vec<gallery::Image>,
     related: Vec<admin::guides::Guide>,
     coupon: String,
     coupon_error: &'static str,
@@ -255,13 +263,21 @@ async fn product_page(app: &App, slug: &str, coupon: String, coupon_error: &'sta
         .await?
         .filter(|p| p.published)
         .ok_or(MISSING)?;
+    let images = gallery::list(app, slug).await?;
+    let rich = content::markdown(&item.rich_text, |number| {
+        images
+            .iter()
+            .find(|img| img.number == number)
+            .map(|img| format!("/product-images/{}", img.revision))
+    });
     Ok(page(Details {
+        images,
         related: admin::guides::related(app, slug).await?,
         coupon,
         coupon_error,
         canonical: format!("{}/products/{slug}", app.origin),
         structured: content::structured(&item, &app.origin, item.ready() && shop.mode != "off"),
-        rich: content::rich(&item.rich_text),
+        rich,
         shop,
         item,
     }))

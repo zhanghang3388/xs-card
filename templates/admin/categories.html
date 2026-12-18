@@ -1,5 +1,43 @@
 {% extends "admin/base.html" %}
 {% block active %}categories{% endblock %}{% block title %}商品分类{% endblock %}{% block heading %}商品分类{% endblock %}
-{% block content %}<section><h2>新增分类</h2><form method="post" class="group-form"><input type="hidden" name="create" value="true"><label>分类名称<input name="name" required maxlength="50"></label><label>分类标识<input name="slug" placeholder="如 templates" required maxlength="64"></label><label>首页简介<input name="summary" maxlength="150"></label><label>顺序<input type="number" name="position" value="50" required></label><button class="primary">新增分类</button></form></section>
-<section><h2>已有分类</h2><p>顺序数值越小，首页位置越靠前。没有在售商品的分类自动隐藏。</p>
-{% for group in groups %}<form method="post" class="group-form"><input type="hidden" name="create" value="false"><label>分类名称<input name="name" value="{{group.name}}" maxlength="50" required></label><label>分类标识<input readonly name="slug" value="{{group.slug}}"></label><label>首页简介<input name="summary" value="{{group.summary}}" maxlength="150"></label><label>顺序<input type="number" name="position" value="{{group.position}}" required></label><button>保存修改</button></form>{% endfor %}</section>{% endblock %}
+{% block content %}
+<section>
+  <h2>新增分类</h2>
+  <p>分类图标可选。建议使用透明背景的正方形 PNG，文件不超过 1 MiB，宽高均不超过 2048 像素。</p>
+  <form method="post" enctype="multipart/form-data" class="group-form">
+    <input type="hidden" name="create" value="true">
+    <label>分类名称<input name="name" required maxlength="50"></label>
+    <label>分类标识<input name="slug" placeholder="如 templates" required maxlength="64"></label>
+    <label>首页简介<input name="summary" maxlength="150"></label>
+    <label>顺序<input type="number" name="position" value="50" required></label>
+    <div class="category-upload">
+      <span class="category-thumb"><svg aria-hidden="true"><use href="/static/images/icons.svg#image"/></svg><img alt="" hidden></span>
+      <label>分类图标<input type="file" name="icon" accept="image/png,.png"></label>
+    </div>
+    <button class="primary">新增分类</button>
+  </form>
+</section>
+<section>
+  <div class="bar"><h2>已有分类</h2><a href="/admin/design#shortcuts">设置快捷分类 ↗</a></div>
+  <p>顺序数值越小，首页位置越靠前。没有在售商品的分类自动隐藏。上传的图标会显示在分类标题和已启用的快捷入口，移除后恢复内置图标。</p>
+  {% for group in groups %}
+  <form method="post" enctype="multipart/form-data" class="group-form" id="category-{{group.slug}}">
+    <input type="hidden" name="create" value="false">
+    <label>分类名称<input name="name" value="{{group.name}}" maxlength="50" required></label>
+    <label>分类标识<input readonly name="slug" value="{{group.slug}}"></label>
+    <label>首页简介<input name="summary" value="{{group.summary}}" maxlength="150"></label>
+    <label>顺序<input type="number" name="position" value="{{group.position}}" required></label>
+    <div class="category-upload">
+      <span class="category-thumb">
+        <svg aria-hidden="true"><use href="/static/images/icons.svg#image"/></svg>
+        <img alt="" {% if let Some(url) = group.icon_url %}src="{{url}}"{% else %}hidden{% endif %}>
+      </span>
+      <label>{% if group.icon_url.is_some() %}更换图标{% else %}分类图标{% endif %}<input type="file" name="icon" accept="image/png,.png"></label>
+      {% if group.icon_url.is_some() %}<label class="icon-clear"><input type="checkbox" name="clear_icon" value="true">移除图标</label>{% endif %}
+    </div>
+    <button>保存修改</button>
+  </form>
+  {% else %}<div class="empty">还没有商品分类</div>{% endfor %}
+</section>
+<script defer src="/static/image-preview.js"></script>
+{% endblock %}

@@ -188,7 +188,7 @@ pub async fn upload(
     Path(id): Path<i64>,
     form: axum::extract::Multipart,
 ) -> Web {
-    let bytes = crate::content::photo(form).await?;
+    let bytes = crate::content::Picture::Banner.required(form).await?;
     let mut tx = app.pool.begin().await?;
     sqlx::query(
         "UPDATE homepage SET photo=$2,revision=$3 WHERE id=$1 AND kind='slide' RETURNING id",

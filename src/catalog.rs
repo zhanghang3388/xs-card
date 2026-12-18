@@ -65,6 +65,8 @@ pub struct CategoryShortcut {
     pub target: String,
     #[sqlx(skip)]
     pub category: String,
+    #[sqlx(skip)]
+    pub icon_url: Option<String>,
     pub title: String,
     pub icon: String,
     pub position: i32,
@@ -97,12 +99,14 @@ impl crate::App {
         // An explicitly disabled preset must stay hidden, even if all are disabled.
         let presets = SHORTCUTS.iter().enumerate().map(|(i, link)| {
             let visible = !matches!(link.target, "software" | "design" | "office");
+            let group = groups.iter().find(|group| group.slug == link.target);
             (
                 link.target,
                 link.name,
                 link.icon,
                 (i as i32 + 1) * 10,
                 visible,
+                group.and_then(|g| g.icon_url.as_ref()),
             )
         });
         let categories = groups
@@ -115,19 +119,22 @@ impl crate::App {
                     "apps",
                     group.position,
                     false,
+                    group.icon_url.as_ref(),
                 )
             });
         let mut links = Vec::new();
-        for (target, name, icon, position, enabled) in presets.chain(categories) {
+        for (target, name, icon, position, enabled, icon_url) in presets.chain(categories) {
             let mut link = saved.remove(target).unwrap_or_else(|| CategoryShortcut {
                 target: target.to_owned(),
                 category: String::new(),
+                icon_url: None,
                 title: String::new(),
                 icon: icon.to_owned(),
                 position,
                 enabled,
             });
             link.category = name.to_owned();
+            link.icon_url = icon_url.cloned();
             links.push(link);
         }
         links.sort_by(|a, b| (a.position, &a.target).cmp(&(b.position, &b.target)));
